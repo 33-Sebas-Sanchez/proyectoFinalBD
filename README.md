@@ -85,6 +85,24 @@ PostgreSQL local en Docker, coloca `claves_neon.txt` en la raíz y ejecuta:
 - Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1 -Neon`
 - Linux/macOS: `./iniciar.sh --neon`
 
+## Lanzador multiplataforma (sin Docker ni WSL)
+
+Si prefieres ejecutar todo de forma nativa en **Windows, macOS o Linux** sin instalar Docker ni WSL, primero asegura **Java 25+** y **Node.js 20+** (el script los instala automáticamente si faltan) y luego usa el lanzador en Node.js (`scripts/launcher.mjs`) con una base PostgreSQL accesible (`claves_neon.txt` en la raíz o `Backend/.env`):
+
+- **Windows:** `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\setup-native.ps1`
+- **macOS / Linux:** `bash ./scripts/setup-native.sh`
+
+Una vez instalados los runtimes (o pasando `-Start` / `--start` al instalador):
+
+```bash
+node scripts/launcher.mjs start    # Genera .env, compila si falta, levanta 6 APIs + frontend
+node scripts/launcher.mjs status   # Verifica estado y salud HTTP de cada servicio
+node scripts/launcher.mjs stop     # Detiene los 6 microservicios y el frontend
+node scripts/launcher.mjs env      # Regenera Backend/.env desde claves_neon.txt
+```
+
+Opciones de `start`: `--build` (fuerza recompilación con `mvnw`/`mvnw.cmd`) y `--neon-env` (regenera `Backend/.env` desde `claves_neon.txt`).
+
 ## Ejecutar manualmente en Linux/macOS (sin Docker)
 
 ```bash
