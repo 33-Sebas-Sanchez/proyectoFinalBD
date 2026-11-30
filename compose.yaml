@@ -1,0 +1,145 @@
+name: pixecodex
+
+services:
+  catalogo-service:
+    build:
+      context: ./Backend
+      dockerfile: catalogo-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${CATALOGO_DB_URL:?Falta CATALOGO_DB_URL en Backend/.env}
+      DB_USER: ${CATALOGO_DB_USER:?Falta CATALOGO_DB_USER en Backend/.env}
+      DB_PASSWORD: ${CATALOGO_DB_PASSWORD:?Falta CATALOGO_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+    ports:
+      - "8081:8080"
+    mem_limit: 768m
+    restart: unless-stopped
+
+  compras-service:
+    build:
+      context: ./Backend
+      dockerfile: compras-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${COMPRAS_DB_URL:?Falta COMPRAS_DB_URL en Backend/.env}
+      DB_USER: ${COMPRAS_DB_USER:?Falta COMPRAS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${COMPRAS_DB_PASSWORD:?Falta COMPRAS_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+      CATALOGO_URL: http://catalogo-service:8080
+      IDENTIDAD_URL: http://identidad-service:8080
+    ports:
+      - "8082:8080"
+    depends_on:
+      - catalogo-service
+      - identidad-service
+    mem_limit: 768m
+    restart: unless-stopped
+
+  inventarios-service:
+    build:
+      context: ./Backend
+      dockerfile: inventarios-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${INVENTARIOS_DB_URL:?Falta INVENTARIOS_DB_URL en Backend/.env}
+      DB_USER: ${INVENTARIOS_DB_USER:?Falta INVENTARIOS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${INVENTARIOS_DB_PASSWORD:?Falta INVENTARIOS_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+      CATALOGO_URL: http://catalogo-service:8080
+    ports:
+      - "8083:8080"
+    depends_on:
+      - catalogo-service
+    mem_limit: 768m
+    restart: unless-stopped
+
+  ventas-service:
+    build:
+      context: ./Backend
+      dockerfile: ventas-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${VENTAS_DB_URL:?Falta VENTAS_DB_URL en Backend/.env}
+      DB_USER: ${VENTAS_DB_USER:?Falta VENTAS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${VENTAS_DB_PASSWORD:?Falta VENTAS_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+      CATALOGO_URL: http://catalogo-service:8080
+      IDENTIDAD_URL: http://identidad-service:8080
+    ports:
+      - "8084:8080"
+    depends_on:
+      - catalogo-service
+      - identidad-service
+    mem_limit: 768m
+    restart: unless-stopped
+
+  identidad-service:
+    build:
+      context: ./Backend
+      dockerfile: identidad-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${IDENTIDAD_DB_URL:?Falta IDENTIDAD_DB_URL en Backend/.env}
+      DB_USER: ${IDENTIDAD_DB_USER:?Falta IDENTIDAD_DB_USER en Backend/.env}
+      DB_PASSWORD: ${IDENTIDAD_DB_PASSWORD:?Falta IDENTIDAD_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+    ports:
+      - "8085:8080"
+    mem_limit: 768m
+    restart: unless-stopped
+
+  reportes-service:
+    build:
+      context: ./Backend
+      dockerfile: reportes-service/Dockerfile
+    environment:
+      PORT: "8080"
+      DB_URL: ${REPORTES_DB_URL:?Falta REPORTES_DB_URL en Backend/.env}
+      DB_USER: ${REPORTES_DB_USER:?Falta REPORTES_DB_USER en Backend/.env}
+      DB_PASSWORD: ${REPORTES_DB_PASSWORD:?Falta REPORTES_DB_PASSWORD en Backend/.env}
+      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      JAVA_OPTS: -XX:MaxRAMPercentage=50.0
+      CATALOGO_URL: http://catalogo-service:8080
+      COMPRAS_URL: http://compras-service:8080
+      INVENTARIOS_URL: http://inventarios-service:8080
+      VENTAS_URL: http://ventas-service:8080
+      IDENTIDAD_URL: http://identidad-service:8080
+    ports:
+      - "8086:8080"
+    depends_on:
+      - catalogo-service
+      - compras-service
+      - inventarios-service
+      - ventas-service
+      - identidad-service
+    mem_limit: 768m
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_CATALOGO_URL: http://localhost:8081
+        VITE_COMPRAS_URL: http://localhost:8082
+        VITE_INVENTARIOS_URL: http://localhost:8083
+        VITE_VENTAS_URL: http://localhost:8084
+        VITE_IDENTIDAD_URL: http://localhost:8085
+        VITE_REPORTES_URL: http://localhost:8086
+    ports:
+      - "5173:80"
+    depends_on:
+      - catalogo-service
+      - compras-service
+      - inventarios-service
+      - ventas-service
+      - identidad-service
+      - reportes-service
+    mem_limit: 256m
+    restart: unless-stopped

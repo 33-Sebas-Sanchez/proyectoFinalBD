@@ -38,11 +38,25 @@ Makefile        Compila y publica todos los PDF en Documentos/
 - `local-db.sh`: gestiona una instancia PostgreSQL local en `.pgdata/` (puerto `5433`).
 - `neon-db.sh`: carga los scripts, configura `postgres_fdw` con TLS (`sslmode 'require'`), genera `Backend/.env` y ejecuta pruebas/consultas contra las 6 bases en Neon leyendo `claves_neon.txt`.
 
-## Ejecución con las seis bases en Neon (modo de la aplicación)
+## Ejecutar en Windows (recomendado)
 
-La aplicación usa exclusivamente las seis bases cloud. `Frontend` y los
-microservicios pueden correr en local como procesos, pero sus conexiones de
-PostgreSQL apuntan a Neon; `reportes` consulta las otras cinco mediante FDW TLS.
+La base de datos usa exclusivamente las seis instancias de Neon. Para levantar
+el frontend y los seis microservicios desde Windows, instala Docker Desktop,
+coloca `claves_neon.txt` en la raíz del repo por un canal seguro y ejecuta en
+PowerShell:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1
+```
+
+Abre <http://localhost:5173>. Para detenerlo usa `stop-windows.ps1`. La guía
+completa está en [Frontend/README-WINDOWS.md](Frontend/README-WINDOWS.md).
+
+Docker empaqueta las aplicaciones; **no inicia una base de datos local**. Los
+seis servicios se conectan a Neon y `reportes` consulta las otras cinco mediante
+FDW con TLS.
+
+## Ejecutar manualmente en Linux/macOS
 
 ```bash
 cd "Scripts sql"
@@ -59,10 +73,9 @@ npm install
 npm run dev -- --host 0.0.0.0
 ```
 
-Abre <http://localhost:5173>. Para Windows, sigue [Frontend/README-WINDOWS.md](Frontend/README-WINDOWS.md).
-
-No ejecutes `local-db.sh` para este modo. Tampoco vuelvas a ejecutar `neon-db.sh init`
-si las bases ya están pobladas: esa acción está pensada para una inicialización nueva.
+No ejecutes `local-db.sh` para el modo de la aplicación. Tampoco vuelvas a
+correr `neon-db.sh init` sobre bases ya pobladas: esa acción se usa solo al
+crear un entorno Neon vacío.
 
 ## Modo local aislado (pruebas/offline)
 

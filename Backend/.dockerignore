@@ -1,8 +1,7 @@
-**/target/
-**/.idea/
-**/*.iml
-.git/
-.gitignore
 .env
-*.md
-HELP.md
+.runtime/
+**/target/
+**/*.log
+.git/
+**/.DS_Store
+**/Thumbs.db
