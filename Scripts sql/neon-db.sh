@@ -174,6 +174,7 @@ cargar_neon() {
 
     cat > "$fdw_tmp" <<SQL
 CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+CREATE EXTENSION IF NOT EXISTS dblink;
 
 CREATE SCHEMA IF NOT EXISTS catalogo_terceros;
 CREATE SCHEMA IF NOT EXISTS compras_abastecimiento;

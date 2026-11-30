@@ -1,4 +1,4 @@
-PostgreSQL local ya está activo vía socket /tmp:5433
+PostgreSQL local ya está activo en localhost:5433
 ==================================================================
 MATRIZ DE 10 PRUEBAS DE VERIFICACIÓN — POSTGRESQL LOCAL
 ==================================================================

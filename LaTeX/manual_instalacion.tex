@@ -26,7 +26,7 @@
 \begin{itemize}[leftmargin=1.5em, itemsep=3pt]
   \item \textbf{PostgreSQL 14 o superior} (validado en \textbf{PostgreSQL 18.6})
         con los binarios \texttt{initdb}, \texttt{pg\_ctl} y \texttt{psql}, m\'as
-        la extensi\'on est\'andar \texttt{postgres\_fdw}.
+        las extensiones est\'andar \texttt{postgres\_fdw} y \texttt{dblink}.
   \item \textbf{pgAdmin 4} (opcional) para ejecuci\'on gr\'afica de los
         scripts SQL y consulta visual de tablas, particiones y vistas.
   \item \textbf{JDK 25} (opcional, solo para compilar y ejecutar los
@@ -110,7 +110,8 @@ done
         \texttt{reportes} y ejecute:
         \begin{enumerate}[label=\alph*)]
           \item \texttt{reportes/01\_fdw\_integracion.sql} (crea servidores
-                \texttt{postgres\_fdw} e importa tablas y particiones).
+                \texttt{postgres\_fdw}, habilita \texttt{dblink} e importa tablas
+                y particiones).
           \item \texttt{reportes/02\_vistas.sql} (crea las 10 vistas
                 obligatorias m\'as 2 vistas \texttt{UNION ALL} de fragmentos:
                 12 vistas en total).

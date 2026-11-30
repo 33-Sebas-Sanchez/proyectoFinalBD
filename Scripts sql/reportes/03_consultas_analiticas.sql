@@ -513,3 +513,27 @@ ORDER BY vv.id_sede, puesto_en_sede, e.id_empleado;
 
 \echo '=== CONSULTA 20: Consolidado corporativo por sede (CTEs agregadas sin duplicación) ==='
 SELECT * FROM reportes.vista_reporte_corporativo;
+
+\echo '=== CONSULTA COMPLEMENTARIA (dblink): Sedes y almacenes activos vía dblink ==='
+SELECT
+    d.id_sede,
+    d.nombre_sede,
+    d.tipo_sede,
+    d.almacenes_activos
+FROM dblink(
+    'srv_catalogo',
+    $$SELECT s.id_sede,
+             s.nombre_sede,
+             s.tipo_sede,
+             COUNT(a.id_almacen) AS almacenes_activos
+      FROM sedes s
+      JOIN almacenes a ON a.id_sede = s.id_sede
+      WHERE s.estado = 'Activo' AND a.estado = 'Activo'
+      GROUP BY s.id_sede, s.nombre_sede, s.tipo_sede
+      ORDER BY s.id_sede$$
+) AS d(
+    id_sede           INT,
+    nombre_sede       VARCHAR(80),
+    tipo_sede         VARCHAR(20),
+    almacenes_activos BIGINT
+);

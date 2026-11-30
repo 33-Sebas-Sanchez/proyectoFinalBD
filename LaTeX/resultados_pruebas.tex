@@ -463,6 +463,10 @@ GROUP BY p.id_producto, p.sku;
 -- Q18A/18B: Comparación de surtido (EXCEPT e INTERSECT entre inventarios_sede_1 e inventarios_sede_3)
 -- Q19: Clasificación de vendedores por sede (RANK() OVER (PARTITION BY id_sede ORDER BY total DESC))
 -- Q20: SELECT * FROM reportes.vista_reporte_corporativo;
+-- Complementaria (dblink): Sedes y almacenes activos vía dblink('srv_catalogo', ...)
+SELECT d.id_sede, d.nombre_sede, d.tipo_sede, d.almacenes_activos
+FROM dblink('srv_catalogo', 'SELECT s.id_sede, s.nombre_sede, s.tipo_sede, COUNT(a.id_almacen) FROM sedes s JOIN almacenes a ON a.id_sede = s.id_sede WHERE s.estado = ''Activo'' AND a.estado = ''Activo'' GROUP BY 1,2,3 ORDER BY 1')
+  AS d(id_sede INT, nombre_sede VARCHAR(80), tipo_sede VARCHAR(20), almacenes_activos BIGINT);
 \end{lstlisting}
 
 \end{document}

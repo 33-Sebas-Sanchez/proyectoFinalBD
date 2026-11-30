@@ -1,4 +1,4 @@
-PostgreSQL local ya está activo vía socket /tmp:5433
+PostgreSQL local ya está activo en localhost:5433
 === CONSULTA 01: Inventario por producto y sede (UNION ALL + JOIN) ===
  id_sede |     nombre_sede     |     nombre_almacen      |    sku    |  producto   | categoria | existencia_actual | stock_minimo | valorizacion_estimada 
 ---------+---------------------+-------------------------+-----------+-------------+-----------+-------------------+--------------+-----------------------
@@ -1201,5 +1201,15 @@ PostgreSQL local ya está activo vía socket /tmp:5433
        3 | Sede Regional Cali  | Regional     | Activo      |                      95 |                      32 |                3777 |     103395772.00 |             8 |                  59 |                 14 |              18556795.00 |                   18 |                        10 |                       8 |                          2
        4 | Sede Sur Bogotá     | Ventas       | Activo      |                      95 |                      18 |                1476 |      50633293.00 |             5 |                  28 |                  7 |               9045309.00 |                    9 |                         4 |                       3 |                          0
        5 | Sede Barranquilla   | Ventas       | Activo      |                      95 |                      17 |                2805 |      56058450.00 |             0 |                  29 |                  7 |              10008914.00 |                    9 |                         4 |                       3 |                          1
+(5 rows)
+
+=== CONSULTA COMPLEMENTARIA (dblink): Sedes y almacenes activos vía dblink ===
+ id_sede |     nombre_sede     |  tipo_sede   | almacenes_activos 
+---------+---------------------+--------------+-------------------
+       1 | Sede Norte Bogotá   | Ventas       |                 2
+       2 | Centro Distribución | Distribución |                 2
+       3 | Sede Regional Cali  | Regional     |                 2
+       4 | Sede Sur Bogotá     | Ventas       |                 1
+       5 | Sede Barranquilla   | Ventas       |                 1
 (5 rows)
 

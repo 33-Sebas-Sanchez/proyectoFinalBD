@@ -1,16 +1,18 @@
 -- ============================================================================
 -- MICROSERVICIO: reportes
--- 01. Integración inter-bases mediante postgres_fdw y esquemas locales
+-- 01. Integración inter-bases mediante postgres_fdw (principal) y dblink
 -- Motor: PostgreSQL 18 / Neon
 -- ----------------------------------------------------------------------------
 -- Importa en modo lectura las tablas (y particiones por sede) de las cinco
 -- bases operacionales hacia esquemas homónimos dentro de la base `reportes`.
+-- Habilita también `dblink` para consulta puntual inter-base reutilizando `srv_*`.
 -- Nota: en despliegue Neon, reemplaza host/port/credenciales en cada SERVER
 --       (agregando sslmode 'require') y omite password_required 'false' en
 --       USER MAPPING, o utiliza el script automatizado ../neon-db.sh.
 -- ============================================================================
 
 CREATE EXTENSION IF NOT EXISTS postgres_fdw;
+CREATE EXTENSION IF NOT EXISTS dblink;
 
 CREATE SCHEMA IF NOT EXISTS catalogo_terceros;
 CREATE SCHEMA IF NOT EXISTS compras_abastecimiento;

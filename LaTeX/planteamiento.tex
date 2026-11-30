@@ -361,7 +361,9 @@ conjuntos operacionales de mayor volumen y localidad:
 \subsection{Vistas de integraci\'on en \texttt{reportes}}
 
 La base \texttt{reportes} importa en modo lectura las tablas y particiones de
-los cinco servicios operacionales mediante \texttt{postgres\_fdw} y expone las
+los cinco servicios operacionales mediante \texttt{postgres\_fdw} (complementado
+con una consulta puntual de verificaci\'on mediante \texttt{dblink} sobre el
+servidor \texttt{srv\_catalogo}) y expone las
 diez vistas obligatorias (m\'as dos vistas \texttt{UNION ALL} de reconstrucci\'on):
 \texttt{vista\_\allowbreak inventario\_\allowbreak por\_sede},
 \texttt{vista\_\allowbreak alertas\_\allowbreak reabastecimiento},
