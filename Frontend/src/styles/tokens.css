@@ -1,0 +1,39 @@
+/* ============================================================================
+   Códice Pixelado — Tokens de diseño
+   Fuente de verdad: DESIGN.md
+   Solo se permiten los colores declarados aquí.
+   ========================================================================== */
+
+:root {
+  /* Lienzos y tinta base */
+  --bg: #f5f0e6;
+  --surface: #efe8d8;
+  --ink: #1e1b18;
+
+  /* Identidad y estructura */
+  --primary: #2e8b57;
+  --border: #8b4513;
+  --accent: #bf930d;
+
+  /* Tipografía */
+  --font-display: 'Silkscreen', sans-serif;
+  --font-body: 'IBM Plex Mono', monospace;
+
+  /* Espaciado: múltiplos de 8 px */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+  --space-5: 40px;
+  --space-6: 48px;
+  --space-8: 64px;
+
+  /* Sombras duras, sin blur */
+  --shadow-card: 4px 4px 0 var(--ink);
+  --shadow-button: 3px 3px 0 var(--ink);
+  --shadow-hero: 4px 4px 0 var(--border), 8px 8px 0 var(--ink);
+
+  /* Medidas */
+  --sidebar-width: 248px;
+  --content-max: 1440px;
+}
