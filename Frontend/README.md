@@ -27,11 +27,11 @@ las consultas deben conectarse a Neon. No inicies `local-db.sh` para esta
 configuración.
 
 ```bash
-cd "Scripts sql" && ./neon-db.sh env
-cd ../Backend && ./run-all.sh start
+./Testing/neon-test.sh env
+cd Backend && ./run-all.sh start
 ```
 
-`neon-db.sh env` genera `Backend/.env` desde `claves_neon.txt` (archivo local
+`neon-test.sh env` genera `Backend/.env` desde `claves_neon.txt` (archivo local
 ignorado por Git). Después inicia los seis servicios conectados a Neon. La base
 `reportes` de Neon usa postgres_fdw hacia las otras cinco bases cloud.
 

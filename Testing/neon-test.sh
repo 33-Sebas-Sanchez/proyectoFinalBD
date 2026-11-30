@@ -1,15 +1,12 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Gestiona la carga, configuración FDW, pruebas, consultas y Backend/.env
-# contra las 6 bases de datos de Neon usando un archivo claves_neon.txt
-# (sin almacenar credenciales en el repositorio).
+# Pruebas, verificación y consultas analíticas contra las 6 bases de datos en Neon.
 #
 # Uso:
-#   ./neon-db.sh status    [ruta_claves]  # Verifica conexión y conteos en Neon
-#   ./neon-db.sh init      [ruta_claves]  # Carga 01..04 + FDW + vistas en Neon
-#   ./neon-db.sh pruebas   [ruta_claves]  # Ejecuta las 10 pruebas SQL/RBAC
-#   ./neon-db.sh consultas [ruta_claves]  # Ejecuta las 20 consultas analíticas
-#   ./neon-db.sh env       [ruta_claves]  # Genera Backend/.env para Neon
+#   ./neon-test.sh status    [ruta_claves]  # Verifica conexión y conteos en Neon
+#   ./neon-test.sh pruebas   [ruta_claves]  # Ejecuta las 10 pruebas SQL/RBAC
+#   ./neon-test.sh consultas [ruta_claves]  # Ejecuta las 20 consultas analíticas
+#   ./neon-test.sh env       [ruta_claves]  # Genera Backend/.env para Neon
 # ============================================================================
 set -euo pipefail
 
@@ -20,7 +17,7 @@ ACCION="${1:-}"
 CLAVES_FILE="${2:-$REPO_ROOT/claves_neon.txt}"
 
 if [[ -z "$ACCION" ]]; then
-    echo "Uso: ./neon-db.sh <status | init | pruebas | consultas | env> [ruta_claves]" >&2
+    echo "Uso: ./neon-test.sh <status | pruebas | consultas | env> [ruta_claves]" >&2
     exit 1
 fi
 
@@ -29,7 +26,6 @@ if [[ ! -f "$CLAVES_FILE" ]]; then
     exit 1
 fi
 
-# Parsea las 6 URLs directas (DATABASE_URL=...) desde claves_neon.txt
 eval "$(
 python3 - "$CLAVES_FILE" <<'PY'
 import re
@@ -61,7 +57,6 @@ mapping = {
     "reportes": ("reportes", "reportes"),
 }
 
-# Acepta también etiqueta explícita "ventas y pagos"
 if "ventas y pagos" in sections and "compras y ventas" not in sections:
     mapping["ventas"] = ("ventas y pagos", "ventas_pagos")
 
@@ -71,9 +66,6 @@ for key, (label, db_default) in mapping.items():
     url = sections[label]
     p = urlparse(url)
     db_name = (p.path or f'/{db_default}').lstrip('/')
-    # En el endpoint Neon de reportes la base se llama `reportes`, no `neondb`.
-    # Normaliza URL_REPORTES además de DB_REPORTES para que el backend y psql
-    # usen el nombre real aunque claves_neon.txt conserve el valor por defecto.
     if key == 'reportes':
         db_name = 'reportes'
         p = p._replace(path='/reportes')
@@ -156,126 +148,6 @@ estado_neon() {
             WHERE table_schema NOT IN ('pg_catalog', 'information_schema');
         "
     done
-}
-
-cargar_neon() {
-    local operacionales=(
-        "catalogo_terceros:$URL_CATALOGO"
-        "compras_abastecimiento:$URL_COMPRAS"
-        "inventarios_transferencias:$URL_INVENTARIOS"
-        "ventas_pagos:$URL_VENTAS"
-        "identidad_accesos:$URL_IDENTIDAD"
-    )
-    for par in "${operacionales[@]}"; do
-        local svc="${par%%:*}"
-        local url="${par#*:}"
-        echo "→ Cargando $svc en Neon ..."
-        for sql in 01_tablas.sql 02_constraints.sql 03_datos.sql 04_seguridad.sql; do
-            psql "$url" -v ON_ERROR_STOP=1 -q -f "$SCRIPT_DIR/$svc/$sql"
-        done
-    done
-
-    echo "→ Configurando reportes (FDW TLS + 12 vistas + seguridad) en Neon ..."
-    local fdw_tmp
-    fdw_tmp="$(mktemp)"
-    trap 'rm -f "$fdw_tmp"' RETURN
-
-    cat > "$fdw_tmp" <<SQL
-CREATE EXTENSION IF NOT EXISTS postgres_fdw;
-CREATE EXTENSION IF NOT EXISTS dblink;
-
-CREATE SCHEMA IF NOT EXISTS catalogo_terceros;
-CREATE SCHEMA IF NOT EXISTS compras_abastecimiento;
-CREATE SCHEMA IF NOT EXISTS inventarios_transferencias;
-CREATE SCHEMA IF NOT EXISTS ventas_pagos;
-CREATE SCHEMA IF NOT EXISTS identidad_accesos;
-CREATE SCHEMA IF NOT EXISTS reportes;
-
-DROP SERVER IF EXISTS srv_catalogo CASCADE;
-CREATE SERVER srv_catalogo FOREIGN DATA WRAPPER postgres_fdw
-    OPTIONS (host '$HOST_CATALOGO', port '$PORT_CATALOGO', dbname '$DB_CATALOGO', sslmode 'require');
-
-DROP SERVER IF EXISTS srv_compras CASCADE;
-CREATE SERVER srv_compras FOREIGN DATA WRAPPER postgres_fdw
-    OPTIONS (host '$HOST_COMPRAS', port '$PORT_COMPRAS', dbname '$DB_COMPRAS', sslmode 'require');
-
-DROP SERVER IF EXISTS srv_inventarios CASCADE;
-CREATE SERVER srv_inventarios FOREIGN DATA WRAPPER postgres_fdw
-    OPTIONS (host '$HOST_INVENTARIOS', port '$PORT_INVENTARIOS', dbname '$DB_INVENTARIOS', sslmode 'require');
-
-DROP SERVER IF EXISTS srv_ventas CASCADE;
-CREATE SERVER srv_ventas FOREIGN DATA WRAPPER postgres_fdw
-    OPTIONS (host '$HOST_VENTAS', port '$PORT_VENTAS', dbname '$DB_VENTAS', sslmode 'require');
-
-DROP SERVER IF EXISTS srv_identidad CASCADE;
-CREATE SERVER srv_identidad FOREIGN DATA WRAPPER postgres_fdw
-    OPTIONS (host '$HOST_IDENTIDAD', port '$PORT_IDENTIDAD', dbname '$DB_IDENTIDAD', sslmode 'require');
-
-CREATE USER MAPPING FOR PUBLIC SERVER srv_catalogo
-    OPTIONS (user 'usr_catalogo_lector', password 'Catalogo#Lector_2026');
-CREATE USER MAPPING FOR PUBLIC SERVER srv_compras
-    OPTIONS (user 'usr_compras_auditor', password 'Compras#Audi_2026');
-CREATE USER MAPPING FOR PUBLIC SERVER srv_inventarios
-    OPTIONS (user 'usr_inventario_auditor', password 'Invent#Audi_2026');
-CREATE USER MAPPING FOR PUBLIC SERVER srv_ventas
-    OPTIONS (user 'usr_ventas_auditor', password 'Ventas#Audi_2026');
-CREATE USER MAPPING FOR PUBLIC SERVER srv_identidad
-    OPTIONS (user 'usr_identidad_auditor', password 'Identidad#Auditor_2026');
-
-IMPORT FOREIGN SCHEMA public FROM SERVER srv_catalogo    INTO catalogo_terceros;
-IMPORT FOREIGN SCHEMA public FROM SERVER srv_compras     INTO compras_abastecimiento;
-IMPORT FOREIGN SCHEMA public FROM SERVER srv_inventarios INTO inventarios_transferencias;
-IMPORT FOREIGN SCHEMA public FROM SERVER srv_ventas      INTO ventas_pagos;
-IMPORT FOREIGN SCHEMA public LIMIT TO (empleados, auditoria_accesos)
-    FROM SERVER srv_identidad INTO identidad_accesos;
-
-CREATE FOREIGN TABLE IF NOT EXISTS inventarios_transferencias.inventarios_sede_1 (
-    id_sede INT, id_almacen INT, id_producto INT,
-    existencia_actual INT, stock_minimo INT, fecha_actualizacion DATE
-) SERVER srv_inventarios OPTIONS (schema_name 'public', table_name 'inventarios_sede_1');
-CREATE FOREIGN TABLE IF NOT EXISTS inventarios_transferencias.inventarios_sede_2 (
-    id_sede INT, id_almacen INT, id_producto INT,
-    existencia_actual INT, stock_minimo INT, fecha_actualizacion DATE
-) SERVER srv_inventarios OPTIONS (schema_name 'public', table_name 'inventarios_sede_2');
-CREATE FOREIGN TABLE IF NOT EXISTS inventarios_transferencias.inventarios_sede_3 (
-    id_sede INT, id_almacen INT, id_producto INT,
-    existencia_actual INT, stock_minimo INT, fecha_actualizacion DATE
-) SERVER srv_inventarios OPTIONS (schema_name 'public', table_name 'inventarios_sede_3');
-CREATE FOREIGN TABLE IF NOT EXISTS inventarios_transferencias.inventarios_sede_4 (
-    id_sede INT, id_almacen INT, id_producto INT,
-    existencia_actual INT, stock_minimo INT, fecha_actualizacion DATE
-) SERVER srv_inventarios OPTIONS (schema_name 'public', table_name 'inventarios_sede_4');
-CREATE FOREIGN TABLE IF NOT EXISTS inventarios_transferencias.inventarios_sede_5 (
-    id_sede INT, id_almacen INT, id_producto INT,
-    existencia_actual INT, stock_minimo INT, fecha_actualizacion DATE
-) SERVER srv_inventarios OPTIONS (schema_name 'public', table_name 'inventarios_sede_5');
-
-CREATE FOREIGN TABLE IF NOT EXISTS ventas_pagos.pedidos_venta_sede_1 (
-    id_pedido INT, id_sede INT, id_almacen INT, id_cliente INT,
-    id_empleado INT, fecha_pedido DATE, estado VARCHAR(20), total_registrado NUMERIC(12,2)
-) SERVER srv_ventas OPTIONS (schema_name 'public', table_name 'pedidos_venta_sede_1');
-CREATE FOREIGN TABLE IF NOT EXISTS ventas_pagos.pedidos_venta_sede_2 (
-    id_pedido INT, id_sede INT, id_almacen INT, id_cliente INT,
-    id_empleado INT, fecha_pedido DATE, estado VARCHAR(20), total_registrado NUMERIC(12,2)
-) SERVER srv_ventas OPTIONS (schema_name 'public', table_name 'pedidos_venta_sede_2');
-CREATE FOREIGN TABLE IF NOT EXISTS ventas_pagos.pedidos_venta_sede_3 (
-    id_pedido INT, id_sede INT, id_almacen INT, id_cliente INT,
-    id_empleado INT, fecha_pedido DATE, estado VARCHAR(20), total_registrado NUMERIC(12,2)
-) SERVER srv_ventas OPTIONS (schema_name 'public', table_name 'pedidos_venta_sede_3');
-CREATE FOREIGN TABLE IF NOT EXISTS ventas_pagos.pedidos_venta_sede_4 (
-    id_pedido INT, id_sede INT, id_almacen INT, id_cliente INT,
-    id_empleado INT, fecha_pedido DATE, estado VARCHAR(20), total_registrado NUMERIC(12,2)
-) SERVER srv_ventas OPTIONS (schema_name 'public', table_name 'pedidos_venta_sede_4');
-CREATE FOREIGN TABLE IF NOT EXISTS ventas_pagos.pedidos_venta_sede_5 (
-    id_pedido INT, id_sede INT, id_almacen INT, id_cliente INT,
-    id_empleado INT, fecha_pedido DATE, estado VARCHAR(20), total_registrado NUMERIC(12,2)
-) SERVER srv_ventas OPTIONS (schema_name 'public', table_name 'pedidos_venta_sede_5');
-SQL
-
-    psql "$URL_REPORTES" -v ON_ERROR_STOP=1 -q -f "$fdw_tmp"
-    psql "$URL_REPORTES" -v ON_ERROR_STOP=1 -q -f "$SCRIPT_DIR/reportes/02_vistas.sql"
-    psql "$URL_REPORTES" -v ON_ERROR_STOP=1 -q -f "$SCRIPT_DIR/reportes/04_seguridad.sql"
-    echo "Las 6 bases en Neon quedaron inicializadas y pobladas."
 }
 
 run_sql() {
@@ -488,13 +360,12 @@ ENV
 
 case "$ACCION" in
     status)    estado_neon ;;
-    init)      cargar_neon ;;
     pruebas)   ejecutar_pruebas_neon ;;
-    consultas) psql "$URL_REPORTES" -v ON_ERROR_STOP=1 -P pager=off -f "$SCRIPT_DIR/reportes/03_consultas_analiticas.sql" ;;
+    consultas) psql "$URL_REPORTES" -v ON_ERROR_STOP=1 -P pager=off -f "$SCRIPT_DIR/03_consultas_analiticas.sql" ;;
     env)       generar_env ;;
     *)
         echo "Acción desconocida: $ACCION" >&2
-        echo "Uso: ./neon-db.sh <status | init | pruebas | consultas | env> [ruta_claves]" >&2
+        echo "Uso: ./neon-test.sh <status | pruebas | consultas | env> [ruta_claves]" >&2
         exit 1
         ;;
 esac

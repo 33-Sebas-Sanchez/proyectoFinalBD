@@ -8,10 +8,10 @@
  *   - PostgreSQL 18 accesible (Neon vía `claves_neon.txt` / `Backend/.env`, o instancia local)
  *
  * Uso:
- *   node scripts/launcher.mjs start [--build] [--neon-env]
- *   node scripts/launcher.mjs stop
- *   node scripts/launcher.mjs status
- *   node scripts/launcher.mjs env
+ *   node Backend/launcher.mjs start [--build] [--neon-env]
+ *   node Backend/launcher.mjs stop
+ *   node Backend/launcher.mjs status
+ *   node Backend/launcher.mjs env
  */
 
 import fs from 'node:fs';
@@ -102,7 +102,7 @@ function generateNeonEnv() {
 
   const required = ['CATALOGO', 'COMPRAS', 'INVENTARIOS', 'VENTAS', 'IDENTIDAD', 'REPORTES'];
   const lines = [
-    '# Generado localmente desde claves_neon.txt por scripts/launcher.mjs.',
+    '# Generado localmente desde claves_neon.txt por Backend/launcher.mjs.',
     '# No compartir ni subir Backend/.env a GitHub.',
     '',
   ];
@@ -421,7 +421,7 @@ async function main() {
     } else if (cmd === 'env') {
       generateNeonEnv();
     } else {
-      console.log('Uso: node scripts/launcher.mjs <start [--build] [--neon-env] | stop | status | env>');
+      console.log('Uso: node Backend/launcher.mjs <start [--build] [--neon-env] | stop | status | env>');
       process.exitCode = 1;
     }
   } catch (err) {

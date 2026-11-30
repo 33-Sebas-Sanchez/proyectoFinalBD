@@ -4,18 +4,18 @@ Sistema de inventario, compras y ventas en PostgreSQL con arquitectura de
 **6 microservicios Spring Boot** (puertos `8081–8086`) y **Frontend React + Vite**
 (`http://localhost:5173`).
 
-El backend y el frontend corren en **local** como interfaces conectadas a las
-**6 bases de datos en la nube (Neon)**.
+Tanto el backend como el frontend corren en **local** como interfaces conectadas
+a las **6 bases de datos en la nube (Neon)**.
 
 ## Estructura
 
 ```text
-Backend/        6 microservicios Spring Boot (una base de datos por servicio)
+Backend/        6 microservicios Spring Boot y lanzador multiplataforma (launcher.mjs)
 Frontend/       SPA Pixecodex (React + Vite + TypeScript)
-Scripts sql/    Esquemas, particiones por sede, datos, RBAC, FDW, 12 vistas y 20 consultas
-scripts/        Lanzador multiplataforma (launcher.mjs)
-compose.yaml    Stack en Docker (y compose.neon.yaml para apuntar a Neon)
-Documentos/     PDF finales del proyecto
+Testing/        Consultas analíticas, pruebas contra Neon y evidencias
+Documentos/     Documentación final en PDF (diagramas, diccionario, roles y pruebas)
+DESIGN.md       Guía de diseño visual del frontend
+compose.yaml    Alternativa en Docker conectada a Neon
 ```
 
 ## Requisitos (ejecución local)
@@ -34,7 +34,7 @@ Documentos/     PDF finales del proyecto
 2. Abre PowerShell (o la terminal de IntelliJ) en la raíz del proyecto y ejecuta:
 
 ```powershell
-node scripts/launcher.mjs start
+node Backend/launcher.mjs start
 ```
 
 Este comando genera `Backend/.env` y `Frontend/.env` si faltan, compila los
@@ -44,10 +44,10 @@ los **6 microservicios (`8081–8086`) + Frontend (`5173`)**.
 Comandos útiles:
 
 ```powershell
-node scripts/launcher.mjs status                 # Ver estado y salud de cada servicio
-node scripts/launcher.mjs stop                   # Detener los 6 microservicios y el frontend
-node scripts/launcher.mjs env                    # Regenerar Backend/.env desde claves_neon.txt
-node scripts/launcher.mjs start --build          # Forzar recompilación del backend
+node Backend/launcher.mjs status                 # Ver estado y salud de cada servicio
+node Backend/launcher.mjs stop                   # Detener los 6 microservicios y el frontend
+node Backend/launcher.mjs env                    # Regenerar Backend/.env desde claves_neon.txt
+node Backend/launcher.mjs start --build          # Forzar recompilación del backend
 ```
 
 > **Si trabajas desde IntelliJ:** abre `Backend/pom.xml` con SDK **Java 25** para depurar o correr servicios puntuales (pasando `DB_URL`, `DB_USER` y `DB_PASSWORD` desde `Backend/.env`), y para el frontend ejecuta `cd Frontend; npm install; npm run dev`.
@@ -59,13 +59,13 @@ node scripts/launcher.mjs start --build          # Forzar recompilación del bac
 Puedes usar el mismo lanzador con un solo comando:
 
 ```bash
-node scripts/launcher.mjs start
+node Backend/launcher.mjs start
 ```
 
 O ejecutarlo manualmente por separado:
 
 ```bash
-cd "Scripts sql" && ./neon-db.sh env && cd ..
+./Testing/neon-test.sh env
 cd Backend && ./run-all.sh start && cd ..
 cd Frontend && cp -n .env.example .env && npm install && npm run dev
 ```
@@ -80,18 +80,10 @@ cd Backend && ./run-all.sh stop
 
 ### 3. En Docker (en su defecto)
 
-Requiere **Docker** con `docker compose`.
-
-- **Conectado a Neon (nube):** coloca `claves_neon.txt` en la raíz, genera `Backend/.env` (`node scripts/launcher.mjs env`) y ejecuta:
+Requiere **Docker** con `docker compose`, `claves_neon.txt` en la raíz y `Backend/.env` generado (`node Backend/launcher.mjs env`):
 
 ```bash
-docker compose -f compose.yaml -f compose.neon.yaml --env-file Backend/.env up -d --build
-```
-
-- **100% local en contenedores** (levanta PostgreSQL 18 inicializado desde `Scripts sql/` + 6 microservicios + frontend):
-
-```bash
-docker compose up -d --build
+docker compose --env-file Backend/.env up -d --build
 ```
 
 Para detener los contenedores:
@@ -113,11 +105,11 @@ docker compose down
   - `identidad-service`: `http://localhost:8085/api/health`
   - `reportes-service`: `http://localhost:8086/api/health`
 
-## Bases de datos y consultas (`Scripts sql/`)
+## Testing y consultas (`Testing/`)
 
-- Dominios independientes: `catalogo_terceros/`, `compras_abastecimiento/`, `inventarios_transferencias/`, `ventas_pagos/` e `identidad_accesos/` (con particionamiento `PARTITION BY LIST (id_sede)` en `inventarios` y `pedidos_venta`, restricciones, datos semilla y roles RBAC).
-- Integración y reportes: `reportes/` (`postgres_fdw` en solo lectura, 12 vistas consolidadas y 20 consultas analíticas).
-- Verificación contra Neon: `./Scripts\ sql/neon-db.sh status` (no vuelvas a ejecutar `neon-db.sh init` sobre bases ya pobladas).
+- `Testing/03_consultas_analiticas.sql`: las 20 consultas analíticas del proyecto.
+- `Testing/neon-test.sh`: verificación y pruebas contra las bases en Neon (`status`, `pruebas`, `consultas`, `env`).
+- `Testing/evidencias/`: salidas capturadas de las pruebas y consultas.
 
 ## Integrantes
 
