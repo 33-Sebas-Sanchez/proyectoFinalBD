@@ -1,0 +1,14 @@
+* text=auto
+
+# Scripts y archivos que corren en Linux/contenedores: siempre LF
+*.sh text eol=lf
+mvnw text eol=lf
+*.sql text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+
+# Scripts nativos de Windows
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf

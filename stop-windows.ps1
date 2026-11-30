@@ -1,18 +1,31 @@
+﻿param(
+    [switch]$LimpiarDatos
+)
+
 $ErrorActionPreference = 'Stop'
 $repoRoot = $PSScriptRoot
-$backendEnv = Join-Path $repoRoot 'Backend/.env'
+$dockerBin = Join-Path $env:ProgramFiles 'Docker\Docker\resources\bin'
+
+if ((Test-Path -LiteralPath $dockerBin) -and ($env:Path -notlike "*$dockerBin*")) {
+    $env:Path = "$dockerBin;$env:Path"
+}
 
 if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
     throw 'No encuentro Docker. Instala e inicia Docker Desktop.'
 }
-if (-not (Test-Path -LiteralPath $backendEnv)) {
-    throw 'No existe Backend/.env; no puedo identificar el entorno de Docker Compose.'
-}
 
 Push-Location $repoRoot
 try {
-    docker compose --env-file $backendEnv down
+    $downArgs = @('-f', (Join-Path $repoRoot 'compose.yaml'), 'down')
+    if ($LimpiarDatos) {
+        $downArgs += '-v'
+        Write-Host 'Deteniendo servicios y eliminando volumen de base de datos local…'
+    } else {
+        Write-Host 'Deteniendo todos los contenedores de Pixecodex…'
+    }
+    docker compose @downArgs
     if ($LASTEXITCODE -ne 0) { throw 'No se pudieron detener los servicios.' }
+    Write-Host 'Servicios detenidos correctamente.'
 } finally {
     Pop-Location
 }

@@ -4,7 +4,7 @@
 FROM docker.io/library/eclipse-temurin:25-jdk AS build
 WORKDIR /app
 COPY . .
-RUN chmod +x mvnw && ./mvnw -q -B -pl compras-service -am -DskipTests package
+RUN sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw -q -B -pl compras-service -am -DskipTests package
 
 # ---------- Etapa de ejecución ----------
 FROM docker.io/library/eclipse-temurin:25-jre

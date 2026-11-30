@@ -1,73 +1,66 @@
-# Pixecodex en Windows (Docker Desktop)
+# Pixecodex en Windows (instalación y ejecución desde cero)
 
-Pixecodex puede arrancar desde **Windows PowerShell** con un solo comando. Docker
-Desktop construye el frontend y los seis microservicios; **no se crea una base de
-datos local**. Todos los servicios se conectan a Neon por TLS.
+Pixecodex está completamente dockerizado para arrancar desde **cero** en Windows 10/11
+sin necesidad de instalar Java, Maven, Node.js, PostgreSQL ni configurar credenciales
+externas.
 
-## Requisitos
+## Qué se necesita en un Windows limpio
 
-1. Windows 10/11 de 64 bits con virtualización habilitada.
-2. Docker Desktop instalado y abierto, virtualización habilitada y, de ser posible,
-   8 GB de memoria disponibles para Docker. Docker Desktop configura su motor WSL 2;
-   no hace falta abrir Ubuntu, usar terminal Linux ni instalar Java, Node.js, Maven
-   o PostgreSQL en Windows.
-3. Acceso a las credenciales de Neon del proyecto, entregadas por un canal
-   seguro. `claves_neon.txt` no está incluido en el repositorio ni se sube a GitHub.
+- Windows 10/11 de 64 bits (o ARM64) con virtualización habilitada en BIOS/UEFI.
+- Conexión a Internet la primera vez (para descargar Docker Desktop e imágenes/dependencias).
+- Permisos de administrador únicamente si Docker Desktop y WSL 2 aún no están instalados.
 
-## Primer arranque
+## Arranque en un paso
 
-1. Descarga el repositorio desde GitHub (o clónalo) y extrae/abre la carpeta raíz
-   `proyectoFinalBD`.
-2. Coloca el archivo `claves_neon.txt` en esa carpeta raíz. Alternativamente,
-   pide al responsable el `Backend/.env` generado de forma segura.
-3. Inicia Docker Desktop y espera a que indique **Engine running**.
-4. Abre PowerShell en la carpeta raíz y ejecuta:
+1. Descarga el repositorio (ZIP o `git clone`) y abre la carpeta `proyectoFinalBD`.
+2. Haz **doble clic en [`iniciar-windows.bat`](../iniciar-windows.bat)**
+   (o ejecuta en PowerShell:
+   `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1`).
+
+### Qué hace automáticamente
+
+1. Si falta **Docker Desktop** (o **WSL 2**), ejecuta `install-windows.ps1` para
+   habilitar WSL 2 e instalar Docker Desktop (vía `winget` o descarga directa oficial).
+   Si Windows solicita reiniciar después de habilitar WSL 2, reinicia y vuelve a
+   abrir `iniciar-windows.bat`.
+2. Si Docker Desktop está instalado pero cerrado, lo inicia y espera a que el
+   motor esté listo.
+3. Construye y levanta todo el stack autocontenido en [`compose.yaml`](../compose.yaml):
+   - **PostgreSQL 18** con las 6 bases de datos, particiones por sede, datos
+     semilla, roles RBAC, enlaces `postgres_fdw` y 12 vistas corporativas.
+   - **6 microservicios Spring Boot** (`http://localhost:8081`–`8086`).
+   - **Frontend Pixecodex** en Nginx (`http://localhost:5173`).
+4. Verifica que los 6 servicios y las 12 vistas de reportes respondan y abre
+   automáticamente <http://localhost:5173> en tu navegador.
+
+Credenciales demo: `user1` / `pwd1`.
+
+## Detener o reiniciar datos
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1
-```
-
-La primera ejecución descarga las imágenes base y compila los contenedores; puede
-tardar varios minutos. Cuando aparezcan los servicios iniciados, abre:
-
-- Pixecodex: <http://localhost:5173>
-- Salud de servicios: `http://localhost:8081/api/health` hasta `8086/api/health`
-
-Credenciales demo sembradas en Neon: `user1` / `pwd1`.
-
-## Siguientes arranques y apagado
-
-```powershell
-# Arrancar de nuevo
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1
-
-# Detener los seis servicios y el frontend
+# Detener todo conservando los datos en el volumen Docker (o doble clic en detener-windows.bat)
 powershell -NoProfile -ExecutionPolicy Bypass -File .\stop-windows.ps1
+
+# Detener y borrar el volumen de BD para reiniciar desde cero con los datos semilla
+powershell -NoProfile -ExecutionPolicy Bypass -File .\stop-windows.ps1 -LimpiarDatos
 ```
 
-`Backend/.env` se genera desde `claves_neon.txt` y está ignorado por Git. El
-script no muestra las contraseñas. No compartas ni subas ese archivo.
+## Modo opcional con Neon (cloud)
 
-## Qué hace Docker Compose
+Si prefieres conectar los microservicios a las bases en la nube de Neon en lugar
+del contenedor PostgreSQL local, coloca `claves_neon.txt` en la raíz del repo y ejecuta:
 
-- Construye los seis microservicios Java 25 desde sus Dockerfiles existentes.
-- Ejecuta el frontend como una SPA servida por Nginx.
-- Publica los puertos `8081–8086` y `5173` en el equipo.
-- Conecta los microservicios entre sí por la red interna de Docker.
-- Conecta todos los servicios a las seis bases Neon; `reportes` usa la base cloud
-  llamada `reportes` y sus cinco enlaces FDW apuntan también a Neon.
-- **No crea un contenedor PostgreSQL ni guarda datos de la aplicación en Docker.**
-
-`run-windows.ps1` comprueba las seis APIs y las 12 vistas de Neon antes de
-mostrar la URL. Para administración directa de las bases, usa la consola de Neon.
-No ejecutes `local-db.sh` ni vuelvas a cargar las bases operacionales para este flujo.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1 -Neon
+```
 
 ## Problemas comunes
 
-- **Docker no responde:** abre Docker Desktop y espera a que el motor termine de
-  iniciar; vuelve a correr `run-windows.ps1`.
-- **Faltan credenciales:** coloca `claves_neon.txt` en la raíz o proporciona
-  `Backend/.env` por un canal seguro.
-- **El puerto está ocupado:** detén la instancia previa con `stop-windows.ps1`.
-- **Neon no conecta:** confirma acceso a Internet y revisa las seis conexiones en
-  la consola Neon. El script indica qué API no pudo completar su consulta.
+- **Windows pidió reiniciar tras instalar WSL 2:** reinicia el equipo y vuelve a
+  hacer doble clic en `iniciar-windows.bat`.
+- **Docker Desktop muestra una ventana de bienvenida/términos:** acepta los
+  términos en la ventana de Docker Desktop; el script continuará automáticamente en
+  cuanto el motor arranque.
+- **Error de virtualización:** habilita Intel VT-x / AMD-V en la BIOS/UEFI del equipo.
+- **Puerto ocupado (`5173`, `5433`, `8081–8086`):** detén instancias previas con
+  `detener-windows.bat` o cierra el proceso que ocupe ese puerto.

@@ -38,25 +38,54 @@ Makefile        Compila y publica todos los PDF en Documentos/
 - `local-db.sh`: gestiona una instancia PostgreSQL local en `.pgdata/` (puerto `5433`).
 - `neon-db.sh`: carga los scripts, configura `postgres_fdw` con TLS (`sslmode 'require'`), genera `Backend/.env` y ejecuta pruebas/consultas contra las 6 bases en Neon leyendo `claves_neon.txt`.
 
-## Ejecutar en Windows (recomendado)
+## Ejecutar con Docker (recomendado — 100% autocontenido)
 
-La base de datos usa exclusivamente las seis instancias de Neon. Para levantar
-el frontend y los seis microservicios desde Windows, instala Docker Desktop,
-coloca `claves_neon.txt` en la raíz del repo por un canal seguro y ejecuta en
-PowerShell:
+El proyecto es **independiente del sistema operativo** y no requiere instalar Java,
+Maven, Node.js ni PostgreSQL en el equipo, ni contar con credenciales externas.
+Docker levanta automáticamente:
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1
+- **PostgreSQL 18** (`Scripts sql/Dockerfile`) inicializando las 6 bases de datos,
+  particiones por sede, datos semilla, roles RBAC, enlaces `postgres_fdw` y 12 vistas.
+- **6 microservicios Spring Boot** (puertos `8081–8086`).
+- **Frontend Pixecodex** en Nginx (puerto `5173`).
+
+### En Windows (desde cero)
+
+1. Descarga o clona el repositorio y abre la carpeta raíz.
+2. Haz **doble clic en [`iniciar-windows.bat`](iniciar-windows.bat)** (o ejecuta
+   en PowerShell `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1`).
+
+Si el equipo no tiene Docker Desktop ni WSL 2, el script los instala
+automáticamente, inicia Docker, construye todos los contenedores, verifica los
+servicios y abre <http://localhost:5173> (usuario demo: `user1` / `pwd1`).
+Para detener todo, haz doble clic en [`detener-windows.bat`](detener-windows.bat)
+(o ejecuta `.\stop-windows.ps1`). La guía completa está en
+[Frontend/README-WINDOWS.md](Frontend/README-WINDOWS.md).
+
+### En Linux / macOS
+
+Requisitos: Docker Engine / Docker Desktop con `docker compose`.
+
+```bash
+./iniciar.sh      # Construye, levanta PostgreSQL + 6 APIs + frontend y verifica salud
+./detener.sh      # Detiene los contenedores (conserva los datos en el volumen Docker)
 ```
 
-Abre <http://localhost:5173>. Para detenerlo usa `stop-windows.ps1`. La guía
-completa está en [Frontend/README-WINDOWS.md](Frontend/README-WINDOWS.md).
+También puedes usar directamente:
 
-Docker empaqueta las aplicaciones; **no inicia una base de datos local**. Los
-seis servicios se conectan a Neon y `reportes` consulta las otras cinco mediante
-FDW con TLS.
+```bash
+docker compose up -d --build
+```
 
-## Ejecutar manualmente en Linux/macOS
+### Modo opcional con Neon (cloud)
+
+Si deseas conectar los contenedores a las 6 bases en Neon en lugar del
+PostgreSQL local en Docker, coloca `claves_neon.txt` en la raíz y ejecuta:
+
+- Windows: `powershell -NoProfile -ExecutionPolicy Bypass -File .\run-windows.ps1 -Neon`
+- Linux/macOS: `./iniciar.sh --neon`
+
+## Ejecutar manualmente en Linux/macOS (sin Docker)
 
 ```bash
 cd "Scripts sql"

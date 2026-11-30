@@ -1,19 +1,47 @@
 name: pixecodex
 
 services:
+  postgres:
+    build:
+      context: ./Scripts sql
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-Postgres#Local_2026}
+      POSTGRES_DB: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - pixecodex_pgdata:/var/lib/postgresql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -h 127.0.0.1 -U postgres -d reportes && PGPASSWORD=Reportes#App_2026 psql -h 127.0.0.1 -U usr_reportes_app -d reportes -tAc \"SELECT 1 FROM information_schema.views WHERE table_schema='reportes' LIMIT 1\" | grep -q 1"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    mem_limit: 512m
+    restart: unless-stopped
+
   catalogo-service:
     build:
       context: ./Backend
       dockerfile: catalogo-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${CATALOGO_DB_URL:?Falta CATALOGO_DB_URL en Backend/.env}
-      DB_USER: ${CATALOGO_DB_USER:?Falta CATALOGO_DB_USER en Backend/.env}
-      DB_PASSWORD: ${CATALOGO_DB_PASSWORD:?Falta CATALOGO_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${CATALOGO_DB_URL:-jdbc:postgresql://postgres:5432/catalogo_terceros}
+      DB_USER: ${CATALOGO_DB_USER:-usr_catalogo_admin}
+      DB_PASSWORD: ${CATALOGO_DB_PASSWORD:-Catalogo#Admin_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
     ports:
       - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 768m
     restart: unless-stopped
 
@@ -23,18 +51,22 @@ services:
       dockerfile: compras-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${COMPRAS_DB_URL:?Falta COMPRAS_DB_URL en Backend/.env}
-      DB_USER: ${COMPRAS_DB_USER:?Falta COMPRAS_DB_USER en Backend/.env}
-      DB_PASSWORD: ${COMPRAS_DB_PASSWORD:?Falta COMPRAS_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${COMPRAS_DB_URL:-jdbc:postgresql://postgres:5432/compras_abastecimiento}
+      DB_USER: ${COMPRAS_DB_USER:-usr_compras_admin}
+      DB_PASSWORD: ${COMPRAS_DB_PASSWORD:-Compras#Admin_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
       CATALOGO_URL: http://catalogo-service:8080
       IDENTIDAD_URL: http://identidad-service:8080
     ports:
       - "8082:8080"
     depends_on:
-      - catalogo-service
-      - identidad-service
+      postgres:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
     mem_limit: 768m
     restart: unless-stopped
 
@@ -44,16 +76,19 @@ services:
       dockerfile: inventarios-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${INVENTARIOS_DB_URL:?Falta INVENTARIOS_DB_URL en Backend/.env}
-      DB_USER: ${INVENTARIOS_DB_USER:?Falta INVENTARIOS_DB_USER en Backend/.env}
-      DB_PASSWORD: ${INVENTARIOS_DB_PASSWORD:?Falta INVENTARIOS_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${INVENTARIOS_DB_URL:-jdbc:postgresql://postgres:5432/inventarios_transferencias}
+      DB_USER: ${INVENTARIOS_DB_USER:-usr_inventario_admin}
+      DB_PASSWORD: ${INVENTARIOS_DB_PASSWORD:-Invent#Admin_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
       CATALOGO_URL: http://catalogo-service:8080
     ports:
       - "8083:8080"
     depends_on:
-      - catalogo-service
+      postgres:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_started
     mem_limit: 768m
     restart: unless-stopped
 
@@ -63,18 +98,22 @@ services:
       dockerfile: ventas-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${VENTAS_DB_URL:?Falta VENTAS_DB_URL en Backend/.env}
-      DB_USER: ${VENTAS_DB_USER:?Falta VENTAS_DB_USER en Backend/.env}
-      DB_PASSWORD: ${VENTAS_DB_PASSWORD:?Falta VENTAS_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${VENTAS_DB_URL:-jdbc:postgresql://postgres:5432/ventas_pagos}
+      DB_USER: ${VENTAS_DB_USER:-usr_ventas_admin}
+      DB_PASSWORD: ${VENTAS_DB_PASSWORD:-Ventas#Admin_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
       CATALOGO_URL: http://catalogo-service:8080
       IDENTIDAD_URL: http://identidad-service:8080
     ports:
       - "8084:8080"
     depends_on:
-      - catalogo-service
-      - identidad-service
+      postgres:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
     mem_limit: 768m
     restart: unless-stopped
 
@@ -84,13 +123,16 @@ services:
       dockerfile: identidad-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${IDENTIDAD_DB_URL:?Falta IDENTIDAD_DB_URL en Backend/.env}
-      DB_USER: ${IDENTIDAD_DB_USER:?Falta IDENTIDAD_DB_USER en Backend/.env}
-      DB_PASSWORD: ${IDENTIDAD_DB_PASSWORD:?Falta IDENTIDAD_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${IDENTIDAD_DB_URL:-jdbc:postgresql://postgres:5432/identidad_accesos}
+      DB_USER: ${IDENTIDAD_DB_USER:-usr_identidad_admin}
+      DB_PASSWORD: ${IDENTIDAD_DB_PASSWORD:-Identidad#Admin_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
     ports:
       - "8085:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
     mem_limit: 768m
     restart: unless-stopped
 
@@ -100,10 +142,10 @@ services:
       dockerfile: reportes-service/Dockerfile
     environment:
       PORT: "8080"
-      DB_URL: ${REPORTES_DB_URL:?Falta REPORTES_DB_URL en Backend/.env}
-      DB_USER: ${REPORTES_DB_USER:?Falta REPORTES_DB_USER en Backend/.env}
-      DB_PASSWORD: ${REPORTES_DB_PASSWORD:?Falta REPORTES_DB_PASSWORD en Backend/.env}
-      APP_CORS_ALLOWED_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      DB_URL: ${REPORTES_DB_URL:-jdbc:postgresql://postgres:5432/reportes}
+      DB_USER: ${REPORTES_DB_USER:-usr_reportes_app}
+      DB_PASSWORD: ${REPORTES_DB_PASSWORD:-Reportes#App_2026}
+      APP_CORS_ALLOWED_ORIGINS: ${APP_CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       JAVA_OPTS: -XX:MaxRAMPercentage=50.0
       CATALOGO_URL: http://catalogo-service:8080
       COMPRAS_URL: http://compras-service:8080
@@ -113,11 +155,18 @@ services:
     ports:
       - "8086:8080"
     depends_on:
-      - catalogo-service
-      - compras-service
-      - inventarios-service
-      - ventas-service
-      - identidad-service
+      postgres:
+        condition: service_healthy
+      catalogo-service:
+        condition: service_started
+      compras-service:
+        condition: service_started
+      inventarios-service:
+        condition: service_started
+      ventas-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
     mem_limit: 768m
     restart: unless-stopped
 
@@ -143,3 +192,6 @@ services:
       - reportes-service
     mem_limit: 256m
     restart: unless-stopped
+
+volumes:
+  pixecodex_pgdata:

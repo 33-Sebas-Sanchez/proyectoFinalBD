@@ -1,0 +1,70 @@
+# Sobreescritura opcional para conectar los microservicios a Neon en la nube
+# en lugar de usar el contenedor PostgreSQL local.
+# Uso: docker compose -f compose.yaml -f compose.neon.yaml --env-file Backend/.env up -d --build
+
+services:
+  postgres:
+    profiles:
+      - disabled
+
+  catalogo-service:
+    environment:
+      DB_URL: ${CATALOGO_DB_URL:?Falta CATALOGO_DB_URL en Backend/.env}
+      DB_USER: ${CATALOGO_DB_USER:?Falta CATALOGO_DB_USER en Backend/.env}
+      DB_PASSWORD: ${CATALOGO_DB_PASSWORD:?Falta CATALOGO_DB_PASSWORD en Backend/.env}
+    depends_on: !reset []
+
+  compras-service:
+    environment:
+      DB_URL: ${COMPRAS_DB_URL:?Falta COMPRAS_DB_URL en Backend/.env}
+      DB_USER: ${COMPRAS_DB_USER:?Falta COMPRAS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${COMPRAS_DB_PASSWORD:?Falta COMPRAS_DB_PASSWORD en Backend/.env}
+    depends_on: !override
+      catalogo-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
+
+  inventarios-service:
+    environment:
+      DB_URL: ${INVENTARIOS_DB_URL:?Falta INVENTARIOS_DB_URL en Backend/.env}
+      DB_USER: ${INVENTARIOS_DB_USER:?Falta INVENTARIOS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${INVENTARIOS_DB_PASSWORD:?Falta INVENTARIOS_DB_PASSWORD en Backend/.env}
+    depends_on: !override
+      catalogo-service:
+        condition: service_started
+
+  ventas-service:
+    environment:
+      DB_URL: ${VENTAS_DB_URL:?Falta VENTAS_DB_URL en Backend/.env}
+      DB_USER: ${VENTAS_DB_USER:?Falta VENTAS_DB_USER en Backend/.env}
+      DB_PASSWORD: ${VENTAS_DB_PASSWORD:?Falta VENTAS_DB_PASSWORD en Backend/.env}
+    depends_on: !override
+      catalogo-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
+
+  identidad-service:
+    environment:
+      DB_URL: ${IDENTIDAD_DB_URL:?Falta IDENTIDAD_DB_URL en Backend/.env}
+      DB_USER: ${IDENTIDAD_DB_USER:?Falta IDENTIDAD_DB_USER en Backend/.env}
+      DB_PASSWORD: ${IDENTIDAD_DB_PASSWORD:?Falta IDENTIDAD_DB_PASSWORD en Backend/.env}
+    depends_on: !reset []
+
+  reportes-service:
+    environment:
+      DB_URL: ${REPORTES_DB_URL:?Falta REPORTES_DB_URL en Backend/.env}
+      DB_USER: ${REPORTES_DB_USER:?Falta REPORTES_DB_USER en Backend/.env}
+      DB_PASSWORD: ${REPORTES_DB_PASSWORD:?Falta REPORTES_DB_PASSWORD en Backend/.env}
+    depends_on: !override
+      catalogo-service:
+        condition: service_started
+      compras-service:
+        condition: service_started
+      inventarios-service:
+        condition: service_started
+      ventas-service:
+        condition: service_started
+      identidad-service:
+        condition: service_started
