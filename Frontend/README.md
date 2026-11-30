@@ -4,9 +4,6 @@ Interfaz del Proyecto Final de Bases de Datos. Estética pixel art editorial con
 Source Sans 3 para lectura, IBM Plex Mono para código y micro-sprites a color
 con la paleta Rivendel/Comarca/Lothlórien/Gondor/Rohan. Guía: [`../DESIGN.md`](../DESIGN.md).
 
-En Windows puedes iniciar el frontend y el backend sin instalar Node/Java usando
-[Docker Desktop y esta guía](README-WINDOWS.md).
-
 ## Requisitos
 
 - Node.js 22 o superior

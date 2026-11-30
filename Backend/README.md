@@ -104,30 +104,6 @@ rompen cuando el equipo cambia los scripts SQL.
 IntelliJ Community no incluye todos los asistentes de Spring de Ultimate,
 pero compila, ejecuta y depura el proyecto sin problema.
 
-## Desplegar en Render
-
-El archivo `render.yaml` de la raíz define los seis servicios web con
-`plan: free`.
-
-1. Sube el backend a la rama principal del repositorio.
-2. En Render: `New > Blueprint` y conecta el repositorio.
-3. Render pedirá `DB_URL`, `DB_USER` y `DB_PASSWORD` de cada servicio.
-   Pega los datos de la base correspondiente en Neon.
-4. Las URLs de `reportes-service` se enlazan solas con `fromService`.
-
-Cada servicio queda en `https://<nombre>.onrender.com`. El plan free duerme
-los servicios tras 15 minutos sin tráfico; la primera petición tarda en
-responder.
-
-### Límites del plan free
-
-- Render regala **750 horas de instancia al mes** por workspace. Los seis
-  servicios comparten ese cupo.
-- Un servicio free se duerme tras 15 minutos sin tráfico y **no consume horas**
-  mientras está dormido. Al despertar tarda alrededor de un minuto.
-- Si se agotan las 750 horas, Render suspende todos los servicios free hasta
-  el mes siguiente. Para una demo o sustentación no debería ser problema.
-
 ## Arquitectura de datos
 
 - **Una base por microservicio**, no un esquema compartido.
