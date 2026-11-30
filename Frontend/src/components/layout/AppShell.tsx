@@ -1,22 +1,33 @@
 import { useState } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
-import { NAV_SECTIONS } from '../../lib/nav'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../context/useAuth'
+import { navegacionPorRol } from '../../lib/nav'
 import { cn } from '../../lib/cn'
+import { Badge } from '../ui/Badge'
+import { Button } from '../ui/Button'
 import { PixelSprite } from '../ui/PixelSprite'
 
 export function AppShell() {
+  const { session, logout } = useAuth()
+  const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const secciones = navegacionPorRol(session?.rol)
+
+  function salir() {
+    logout()
+    navigate('/login', { replace: true })
+  }
 
   return (
     <div className="app-shell">
       <aside className={cn('sidebar', menuOpen && 'sidebar--open')}>
         <div className="sidebar__brand">
           <div className="sidebar__logo">
-            <PixelSprite name="book" size={28} />
+            <PixelSprite name="book" size={40} />
           </div>
           <div>
-            <div className="sidebar__title">Códice</div>
-            <div className="sidebar__subtitle">Pixelado · BD</div>
+            <div className="sidebar__title">Pixecodex</div>
+            <div className="sidebar__subtitle">Inventario · ventas</div>
           </div>
           <button
             type="button"
@@ -29,7 +40,7 @@ export function AppShell() {
         </div>
 
         <nav className="sidebar__nav" aria-label="Navegación principal">
-          {NAV_SECTIONS.map((section) => (
+          {secciones.map((section) => (
             <div className="nav-section" key={section.label}>
               <span className="nav-section__label">{section.label}</span>
               {section.items.map((item) => (
@@ -42,8 +53,8 @@ export function AppShell() {
                   }
                   onClick={() => setMenuOpen(false)}
                 >
-                  <span className="nav-link__icon" aria-hidden="true">
-                    {item.icon}
+                  <span className="nav-link__icon">
+                    <PixelSprite name={item.icon} size={32} />
                   </span>
                   {item.label}
                 </NavLink>
@@ -53,7 +64,17 @@ export function AppShell() {
         </nav>
 
         <div className="sidebar__footer">
-          <span className="badge badge--neutral">v0.1 · demo</span>
+          <div className="sidebar__session">
+            <span className="sidebar__session-name">
+              {session?.nombreCompleto ?? 'Sesión'}
+            </span>
+            <span className="sidebar__meta">
+              {session?.rol} · sede #{session?.idSede}
+            </span>
+          </div>
+          <Button variant="ghost" size="sm" block onClick={salir}>
+            [&lt;] Cerrar sesión
+          </Button>
           <span className="sidebar__meta">PostgreSQL 18 · 2026</span>
         </div>
       </aside>
@@ -70,12 +91,18 @@ export function AppShell() {
             [=]
           </button>
           <div>
-            <div className="topbar__title">Sistema de inventario, compras y ventas</div>
-            <div className="topbar__meta">Códice Pixelado · avance de interfaz</div>
+            <div className="topbar__title">
+              Sistema de inventario, compras y ventas
+            </div>
+            <div className="topbar__meta">
+              Pixecodex · {session?.rol ?? 'sin sesión'}
+            </div>
           </div>
           <div className="topbar__actions">
-            <span className="badge badge--ok">[■] EN LÍNEA</span>
-            <span className="topbar__user">sesión demo</span>
+            <Badge tone="ok">[■] SESIÓN ACTIVA</Badge>
+            <span className="topbar__user">
+              {session?.nombreUsuario} · {session?.cargo}
+            </span>
           </div>
         </header>
 

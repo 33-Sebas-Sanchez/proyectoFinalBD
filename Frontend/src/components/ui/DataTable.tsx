@@ -11,7 +11,7 @@ export type Column<T> = {
 type DataTableProps<T> = {
   columns: Array<Column<T>>
   rows: T[]
-  rowKey: (row: T) => string | number
+  rowKey: (row: T, index: number) => string | number
   empty?: ReactNode
 }
 
@@ -36,8 +36,8 @@ export function DataTable<T>({ columns, rows, rowKey, empty }: DataTableProps<T>
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)}>
+          {rows.map((row, index) => (
+            <tr key={rowKey(row, index)}>
               {columns.map((column) => {
                 const raw = (row as unknown as Record<string, unknown>)[column.key]
                 return (

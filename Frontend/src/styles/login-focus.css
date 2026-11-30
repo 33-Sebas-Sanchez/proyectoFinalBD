@@ -1,0 +1,204 @@
+/* Login centrado y emblema de libro protagonista */
+.login {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  min-height: 100vh;
+  padding: 32px 24px;
+}
+
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(100%, 680px);
+  padding: 0;
+  text-align: center;
+  background: transparent;
+  border: 0;
+}
+
+.login__brand-top {
+  flex-direction: row;
+  gap: 16px;
+}
+
+.login__brand-top > div:last-child {
+  text-align: left;
+}
+
+.login__logo {
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  padding: 8px;
+  background: var(--surface);
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--border), 8px 8px 0 var(--ink);
+}
+
+.login__logo .sprite {
+  width: 88px;
+  height: 88px;
+}
+
+.login__brand-copy {
+  align-items: center;
+  max-width: 62ch;
+  margin: 0;
+}
+
+.login__title {
+  max-width: 22ch;
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.1;
+  text-align: center;
+}
+
+.login__text {
+  max-width: 60ch;
+  margin: 0 auto;
+  color: var(--ink);
+}
+
+.login__brand-sprites {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.login__sprite-tile {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.login__brand-footer {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.login__panel {
+  display: block;
+  width: min(100%, 560px);
+  padding: 0;
+}
+
+.login__card {
+  max-width: 560px;
+}
+
+.login__note {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.login__error {
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.login__error strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-transform: none;
+}
+
+@media (max-width: 900px) {
+  .login {
+    display: flex;
+    grid-template-columns: none;
+    gap: 24px;
+    padding: 28px 20px;
+  }
+
+  .login__brand {
+    align-items: center;
+    padding: 0;
+    text-align: center;
+    background: transparent;
+    border: 0;
+  }
+
+  .login__brand-copy {
+    align-items: center;
+    max-width: 62ch;
+    margin: 0;
+  }
+
+  .login__title {
+    font-size: clamp(30px, 6vw, 40px);
+  }
+
+  .login__text {
+    display: block;
+    font-size: 17px;
+  }
+
+  .login__brand-sprites {
+    display: flex;
+  }
+
+  .login__panel {
+    width: min(100%, 560px);
+    padding: 0;
+  }
+}
+
+@media (max-width: 560px) {
+  .login {
+    gap: 20px;
+    padding: 24px 12px;
+  }
+
+  .login__brand {
+    gap: 12px;
+  }
+
+  .login__logo {
+    width: 104px;
+    height: 104px;
+    padding: 8px;
+  }
+
+  .login__logo .sprite {
+    width: 84px;
+    height: 84px;
+  }
+
+  .login__brand-copy {
+    gap: 8px;
+  }
+
+  .login__title {
+    font-size: 30px;
+  }
+
+  .login__text {
+    font-size: 16px;
+  }
+
+  .login__sprite-tile {
+    width: 44px;
+    height: 44px;
+  }
+
+  .login__panel {
+    padding: 0;
+  }
+}

@@ -22,9 +22,30 @@ const PALETTE = [
   { token: 'primary', name: '--primary', use: 'Acciones principales' },
   { token: 'border', name: '--border', use: 'Bordes y divisores' },
   { token: 'accent', name: '--accent', use: 'Estados activos' },
+  { token: 'granate', name: 'Granate Rivendel', use: '--granate · cajas y alertas' },
+  { token: 'bosque', name: 'Bosque Comarca', use: '--bosque · hojas y mercancía' },
+  { token: 'indigo', name: 'Índigo Lothlórien', use: '--indigo · reportes y accesos' },
+  { token: 'purpura', name: 'Púrpura Gondor', use: '--purpura · personas y llaves' },
+  { token: 'naranja', name: 'Naranja', use: '--naranja · carros y señales' },
 ]
 
-const SPRITES: SpriteName[] = ['book', 'crate', 'coin', 'cart', 'alert', 'user', 'chart']
+const SPRITES: SpriteName[] = [
+  'book',
+  'home',
+  'chart',
+  'coin',
+  'crate',
+  'cart',
+  'transfer',
+  'tag',
+  'people',
+  'truck',
+  'store',
+  'user',
+  'key',
+  'scroll',
+  'spark',
+]
 
 type DemoRow = {
   id: number
@@ -68,7 +89,7 @@ export function StyleGuidePage() {
       <header className="page__header">
         <div>
           <span className="page__eyebrow">Paso 1 · cascarón visual</span>
-          <h1 className="page__title">Styleguide del códice</h1>
+          <h1 className="page__title">Styleguide de Pixecodex</h1>
           <p className="page__subtitle">
             Todos los componentes y reglas de <code>DESIGN.md</code> en una sola página.
           </p>
@@ -76,7 +97,7 @@ export function StyleGuidePage() {
         <Badge tone="warn">[*] validar estética</Badge>
       </header>
 
-      <Card title="Paleta de color" meta="solo variables permitidas">
+      <Card title="Paleta de Pixecodex" meta="base de interfaz + sprites">
         <div className="swatch-grid">
           {PALETTE.map((item) => (
             <div className="swatch" key={item.token}>
@@ -96,21 +117,25 @@ export function StyleGuidePage() {
       <PixelDivider label=":: TIPOGRAFÍA ::" />
 
       <section className="grid grid--2">
-        <Card title="Silkscreen" meta="encabezados">
+        <Card title="Source Sans 3" meta="lectura principal">
           <div className="stack">
-            <h1 style={{ fontSize: 28 }}>Códice pixelado</h1>
-            <h2 style={{ fontSize: 20 }}>Inventario y ventas</h2>
-            <h3 style={{ fontSize: 14 }}>Título de tarjeta</h3>
+            <h1 style={{ fontSize: 32 }}>Pixecodex</h1>
+            <h2 style={{ fontSize: 24 }}>Inventario y ventas</h2>
+            <p>
+              Fuente principal en encabezados, navegación, tablas, formularios y mensajes.
+              Se prioriza lectura clara en pantallas pequeñas y sesiones largas.
+            </p>
+            <span className="font-pixel">SILKSCREEN · DETALLE DE MARCA</span>
           </div>
         </Card>
-        <Card title="IBM Plex Mono" meta="cuerpo, inputs y botones">
+        <Card title="IBM Plex Mono" meta="código y datos técnicos">
           <div className="stack">
             <p>
-              Texto de cuerpo para tablas, formularios y mensajes del sistema. La legibilidad
-              manda: 14 px base y 1.6 de interlineado.
+              La tipografía monoespaciada queda reservada para consultas, códigos y valores
+              donde alinear caracteres ayuda a comparar.
             </p>
             <code>SELECT * FROM reportes.vista_reporte_corporativo;</code>
-            <span className="muted">Texto secundario en --border.</span>
+            <span className="muted">Texto secundario con contraste café sobre fondo claro.</span>
           </div>
         </Card>
       </section>
@@ -243,7 +268,7 @@ export function StyleGuidePage() {
           action={<Button size="sm">Crear registro</Button>}
         />
         <Card title="Cargando" meta="spinner pixel">
-          <Loading text="Consultando el códice…" />
+          <Loading text="Consultando Pixecodex…" />
         </Card>
       </section>
 
@@ -251,11 +276,12 @@ export function StyleGuidePage() {
 
       <Card title="Checklist de DESIGN.md" meta="obligatorio">
         <ul className="checklist">
-          <li className="checklist__item">Solo los 6 colores de la paleta.</li>
+          <li className="checklist__item">Seis colores base; cinco acentos extra solo en sprites.</li>
           <li className="checklist__item">Cero border-radius y cero blur.</li>
           <li className="checklist__item">Sombras duras desplazadas.</li>
-          <li className="checklist__item">Silkscreen + IBM Plex Mono.</li>
-          <li className="checklist__item">Iconos ASCII o sprites 8×8 / 16×16.</li>
+          <li className="checklist__item">Source Sans 3 para texto; IBM Plex Mono para código.</li>
+          <li className="checklist__item">Silkscreen solo como detalle visual breve.</li>
+          <li className="checklist__item">Sprites pixelados a color en SVG 8×8.</li>
           <li className="checklist__item">Espaciados en múltiplos de 8 px.</li>
           <li className="checklist__item">Movimiento en pasos, no ease-in-out.</li>
         </ul>

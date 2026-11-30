@@ -1,5 +1,5 @@
 /* ============================================================================
-   Códice Pixelado — Componentes
+   Pixecodex — Componentes
    Reglas: cero curvas, cero blur, sombras duras, movimiento seco.
    ========================================================================== */
 
@@ -62,8 +62,8 @@
 .sidebar__logo {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 56px;
+  height: 56px;
   background: var(--bg);
   border: 2px solid var(--ink);
   box-shadow: var(--shadow-button);
@@ -455,16 +455,8 @@
 }
 
 .select {
-  appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, var(--ink) 50%),
-    linear-gradient(135deg, var(--ink) 50%, transparent 50%);
-  background-position:
-    calc(100% - 16px) calc(50% - 2px),
-    calc(100% - 10px) calc(50% - 2px);
-  background-size: 6px 6px;
-  background-repeat: no-repeat;
-  padding-right: 32px;
+  appearance: auto;
+  padding-right: 12px;
 }
 
 /* Tablas ----------------------------------------------------------------- */
@@ -889,9 +881,290 @@
   border: 2px solid var(--border);
 }
 
+/* Operación de ventas ---------------------------------------------------- */
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: 12px;
+  border: 2px solid var(--ink);
+  box-shadow: var(--shadow-button);
+}
+
+.notice--ok {
+  background: var(--primary);
+  color: var(--bg);
+}
+
+.notice__close {
+  padding: 2px 6px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 2px solid currentColor;
+  cursor: pointer;
+}
+
+.form-section-title {
+  font-size: 11px;
+}
+
+.order-line {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(88px, 0.6fr) minmax(120px, 0.9fr) auto;
+  gap: var(--space-1);
+  align-items: end;
+  padding: var(--space-1);
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.order-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  font-size: 11px;
+  text-transform: uppercase;
+  background: var(--bg);
+  border: 2px solid var(--ink);
+}
+
+.order-total strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+/* Reportes --------------------------------------------------------------- */
+
+.reportes-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.vista-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 680px;
+  overflow-y: auto;
+}
+
+.vista-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid transparent;
+  cursor: pointer;
+}
+
+.vista-link:hover {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.vista-link--active,
+.vista-link--active:hover {
+  background: var(--accent);
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.vista-link__schema {
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--border);
+}
+
+/* Login ------------------------------------------------------------------ */
+
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+  min-height: 100vh;
+}
+
+.login__brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--surface);
+  border-right: 2px solid var(--border);
+}
+
+.login__brand-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.login__logo {
+  width: 64px;
+  height: 64px;
+}
+
+.login__wordmark {
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.login__wordmark-sub {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--border);
+}
+
+.login__brand-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 46ch;
+  margin-top: auto;
+}
+
+.login__title {
+  font-size: clamp(28px, 4vw, 44px);
+  line-height: 1.05;
+}
+
+.login__text {
+  font-size: 13px;
+  color: var(--border);
+}
+
+.login__brand-sprites {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--border);
+}
+
+.login__brand-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.login__meta {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--border);
+}
+
+.login__panel {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+}
+
+.login__card {
+  width: 100%;
+  max-width: 460px;
+}
+
+.login__error {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-1);
+  font-size: 11px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-button);
+}
+
+.login__error strong {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.login__note {
+  font-size: 10px;
+  line-height: 1.5;
+  color: var(--border);
+}
+
+.sidebar__session {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: var(--space-1);
+}
+
+.sidebar__session-name {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
 /* Responsive ------------------------------------------------------------- */
 
 @media (max-width: 900px) {
+  .reportes-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reportes-layout > *,
+  .reportes-layout .stack,
+  .reportes-layout .card {
+    min-width: 0;
+  }
+
+  .vista-list {
+    max-height: 280px;
+  }
+
+  .login {
+    grid-template-columns: 1fr;
+  }
+
+  .login__brand {
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-right: 0;
+    border-bottom: 2px solid var(--border);
+  }
+
+  .login__brand-copy {
+    max-width: none;
+    margin-top: 0;
+  }
+
+  .login__title {
+    font-size: 26px;
+  }
+
+  .login__brand-sprites,
+  .login__text {
+    display: none;
+  }
+
+  .login__panel {
+    padding: var(--space-3);
+  }
+
   .app-shell {
     grid-template-columns: 1fr;
   }
@@ -940,6 +1213,14 @@
 }
 
 @media (max-width: 560px) {
+  .order-line {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .order-line .field:first-child {
+    grid-column: 1 / -1;
+  }
+
   .swatch-grid,
   .quick-links {
     grid-template-columns: 1fr;

@@ -1,0 +1,138 @@
+/* Búsqueda y filtros de tablas/vistas */
+.reportes-layout {
+  grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+}
+
+.reportes-layout > *,
+.reportes-layout .stack,
+.reportes-layout .card {
+  min-width: 0;
+}
+.filterable-table {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: minmax(240px, 2fr) repeat(2, minmax(160px, 1fr)) auto;
+  align-items: end;
+  gap: 16px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+}
+
+.filter-bar > * {
+  min-width: 0;
+}
+
+.filter-summary {
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+
+.filter-summary strong {
+  font-weight: 800;
+}
+
+.vista-catalog {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.vista-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  max-height: min(65vh, 720px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.vista-link {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 92px;
+  padding: 12px 14px;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.vista-link__schema {
+  display: block;
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.vista-link__name {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.vista-count {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+@media (max-width: 900px) {
+  .reportes-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 1000px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-bar .field:first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .filter-bar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+  }
+
+  .filter-bar .field:first-child {
+    grid-column: auto;
+  }
+
+  .filter-bar .btn {
+    width: 100%;
+  }
+
+  .vista-link {
+    min-height: 96px;
+    font-size: 17px;
+  }
+}
