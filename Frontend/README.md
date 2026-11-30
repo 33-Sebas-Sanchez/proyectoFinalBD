@@ -1,7 +1,8 @@
-# Códice Pixelado — Frontend
+# Pixecodex — Frontend
 
-Interfaz del Proyecto Final de Bases de Datos. Estética pixel art editorial
-definida en [`../DESIGN.md`](../DESIGN.md).
+Interfaz del Proyecto Final de Bases de Datos. Estética pixel art editorial con
+Source Sans 3 para lectura, IBM Plex Mono para código y micro-sprites a color
+con la paleta Rivendel/Comarca/Lothlórien/Gondor/Rohan. Guía: [`../DESIGN.md`](../DESIGN.md).
 
 ## Requisitos
 
@@ -18,6 +19,25 @@ npm run dev
 ```
 
 La aplicación queda en `http://localhost:5173`.
+
+## Conexión de datos en la nube
+
+El frontend de desarrollo corre en `localhost`, pero los seis servicios y todas
+las consultas deben conectarse a Neon. No inicies `local-db.sh` para esta
+configuración.
+
+```bash
+cd "Scripts sql" && ./neon-db.sh env
+cd ../Backend && ./run-all.sh start
+```
+
+`neon-db.sh env` genera `Backend/.env` desde `claves_neon.txt` (archivo local
+ignorado por Git). Después inicia los seis servicios conectados a Neon. La base
+`reportes` de Neon usa postgres_fdw hacia las otras cinco bases cloud.
+
+La sesión del frontend se conserva en `localStorage`. El backend actual no emite
+JWT ni una cookie de sesión; el control de rutas/roles del navegador es solo de
+presentación y no sustituye autorización en la API.
 
 ## Build
 
@@ -48,8 +68,8 @@ src/
 │   └── ui/          Button, Card, Table, Modal, sprites…
 ├── context/         AuthContext
 ├── lib/             cn, format, nav
-├── pages/           Dashboard, StyleGuide, Placeholder
-└── styles/          tokens, base y componentes
+├── pages/           Login, Dashboard, Reportes, listas de datos y StyleGuide
+└── styles/          tokens, base, componentes y legibilidad
 ```
 
 ## Estado
@@ -57,9 +77,14 @@ src/
 - [x] Scaffold Vite + React + TypeScript
 - [x] Sistema de diseño y styleguide (`/styleguide`)
 - [x] Cascarón navegable con las rutas de los seis dominios
-- [ ] Capa de API y login
-- [ ] Dashboard y reportes con datos reales
-- [ ] Pedidos e inventario
-- [ ] Compras, transferencias y catálogo
-- [ ] Identidad y auditoría
-- [ ] Build de producción y despliegue
+- [x] Capa de API y login contra identidad-service
+- [x] Dashboard y reportes con datos reales
+- [x] Listados en vivo de pedidos, inventario, compras y transferencias
+- [x] Listados en vivo de catálogo e identidad/auditoría
+- [x] Build local de producción
+- [x] Creación de pedidos con productos, cliente y almacén cargados del catálogo
+- [ ] Formularios de compras, recepción, transferencias y mantenimiento de catálogo
+- [x] Búsqueda en tablas y filtros automáticos por estado/sede
+- [x] Búsqueda de vistas y filtros por campos de sus resultados
+- [ ] Revisión final del usuario
+- [ ] Despliegue (no realizar hasta aprobación explícita)

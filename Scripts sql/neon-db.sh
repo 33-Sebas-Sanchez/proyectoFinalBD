@@ -65,15 +65,23 @@ mapping = {
 if "ventas y pagos" in sections and "compras y ventas" not in sections:
     mapping["ventas"] = ("ventas y pagos", "ventas_pagos")
 
-for key, (label, _) in mapping.items():
+for key, (label, db_default) in mapping.items():
     if label not in sections:
         raise SystemExit(f"Falta la sección '{label}' con DATABASE_URL en {path}")
     url = sections[label]
     p = urlparse(url)
+    db_name = (p.path or f'/{db_default}').lstrip('/')
+    # En el endpoint Neon de reportes la base se llama `reportes`, no `neondb`.
+    # Normaliza URL_REPORTES además de DB_REPORTES para que el backend y psql
+    # usen el nombre real aunque claves_neon.txt conserve el valor por defecto.
+    if key == 'reportes':
+        db_name = 'reportes'
+        p = p._replace(path='/reportes')
+        url = p.geturl()
     print(f"URL_{key.upper()}={shlex.quote(url)}")
     print(f"HOST_{key.upper()}={shlex.quote(p.hostname or '')}")
     print(f"PORT_{key.upper()}={shlex.quote(str(p.port or 5432))}")
-    print(f"DB_{key.upper()}={shlex.quote((p.path or '/neondb').lstrip('/'))}")
+    print(f"DB_{key.upper()}={shlex.quote(db_name)}")
     print(f"USER_{key.upper()}={shlex.quote(unquote(p.username or 'neondb_owner'))}")
     print(f"PASS_{key.upper()}={shlex.quote(unquote(p.password or ''))}")
 PY

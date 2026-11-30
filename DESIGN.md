@@ -1,4 +1,4 @@
-# Guía de Diseño Frontend: Códice Pixelado Editorial
+# Guía de Diseño Frontend: Pixecodex
 
 Este documento define las reglas visuales y técnicas estrictas para la construcción de la interfaz. Debe consultarse antes de crear o modificar cualquier componente o vista.
 
@@ -15,10 +15,17 @@ Usa **únicamente** estas variables CSS en todo el proyecto. Prohibido inventar 
   --surface: #EFE8D8;   /* Fondo de tarjetas, paneles y contenedores */
   --ink: #1E1B18;       /* Texto principal, bordes de alto contraste y sombras */
 
-  /* Identidad y estructura (Opción 1) */
-  --primary: #2E8B57;   /* Verde Rivendel: botones principales y acciones clave */
-  --border: #8B4513;    /* Café Rohan: bordes de tarjetas y divisores estructurales */
-  --accent: #BF930D;    /* Ocre Lothlórien: estados activos, pestañas y badges */
+  /* Identidad y estructura */
+  --primary: #2E8B57;   /* Verde Rivendel: acciones principales */
+  --border: #8B4513;    /* Café Rohan: bordes y divisores */
+  --accent: #BF930D;    /* Ocre Lothlórien: estados activos */
+
+  /* Acentos adicionales: uso exclusivo en sprites pixelados */
+  --granate: #800020;   /* Granate Rivendel */
+  --bosque: #556B2F;    /* Bosque Comarca */
+  --indigo: #483D8B;    /* Índigo Lothlórien */
+  --purpura: #4B0082;   /* Púrpura Gondor */
+  --naranja: #E65100;   /* Naranja */
 }
 ```
 
@@ -26,15 +33,21 @@ Usa **únicamente** estas variables CSS en todo el proyecto. Prohibido inventar 
 *   **60% Neutros (`--bg`, `--surface`, `--ink`):** Garantizan legibilidad y descanso visual.
 *   **30% Estructura (`--border`, `--primary`):** Definen contenedores y llamadas a la acción.
 *   **10% Resalte (`--accent`):** Reservado exclusivamente para elementos seleccionados, etiquetas destacadas o indicadores activos.
-*   No mezcles más de 2 colores de acento dentro de un mismo componente.
+*   La interfaz general conserva la paleta base. Los acentos adicionales se reservan para sprites; cada sprite puede usar hasta 5 colores para que el símbolo se reconozca con claridad.
 
 ---
 
 ## 2. Tipografía
 
 Importar desde Google Fonts en el documento principal:
-*   **Encabezados (`h1`, `h2`, `h3`, títulos de tarjetas):** `'Silkscreen'`, sans-serif.
-*   **Cuerpo, botones, inputs y etiquetas:** `'IBM Plex Mono'`, monospace.
+*   **Tipografía principal (encabezados, cuerpo, navegación, tablas y formularios):** `'Source Sans 3'`, sans-serif. Usar sentence case en títulos y priorizar legibilidad.
+*   **Código y datos técnicos:** `'IBM Plex Mono'`, monospace.
+*   **Detalle de marca opcional:** `'Silkscreen'`, solo en palabras o etiquetas decorativas breves; nunca para párrafos, tablas o controles.
+
+### Reglas de legibilidad
+*   Texto general de al menos `18px` en escritorio y `17px` en móvil, interlineado mínimo `1.5`; celdas de tabla de al menos `16px`.
+*   Navegación y controles táctiles con alto mínimo de `48px`.
+*   Mantener contraste alto entre `--ink`/`--border` y los fondos claros. Evitar textos esenciales en Silkscreen o en tamaños decorativos diminutos.
 
 ---
 
@@ -69,6 +82,8 @@ Para lograr una estética pixel art auténtica y evitar el aspecto genérico:
 *   **Permitido:**
     *   Caracteres ASCII y de bloque para controles e indicadores: `[>]`, `[+]`, `[*]`, `::`, `->`, `[■ ■ □ □]`.
     *   Micro-sprites en `<svg>` diseñados estrictamente en cuadrícula de `8x8` o `16x16` con el atributo `shape-rendering="crispEdges"`.
+    *   Los sprites de menú pueden combinar los ocho acentos definidos para distinguir categorías; integrar el motivo en el objeto y centrarlo (mercancía dentro de caja/carrito).
+    *   El emblema de Pixecodex es un libro pixelado de cubierta gruesa con señalador dorado bajo el lomo.
     *   Separadores de sección compuestos por bloques o rombos alternados en `--border` y `--accent`.
 *   **Imágenes:** Si se incluyen sprites o ilustraciones, aplicar siempre `image-rendering: pixelated;`.
 

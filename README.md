@@ -12,6 +12,7 @@ LaTeX/          Fuentes editables (.tex y .sty)
 Documentos/     PDF finales listos para entregar
 Scripts sql/    Scripts PostgreSQL por microservicio (tablas, constraints, datos, seguridad, FDW, vistas y consultas)
 Backend/        Seis microservicios Spring Boot (una base de datos por servicio)
+Frontend/       SPA Pixecodex (React + Vite + TypeScript)
 render.yaml     Blueprint de Render para desplegar los microservicios
 Makefile        Compila y publica todos los PDF en Documentos/
 ```
@@ -37,19 +38,42 @@ Makefile        Compila y publica todos los PDF en Documentos/
 - `local-db.sh`: gestiona una instancia PostgreSQL local en `.pgdata/` (puerto `5433`).
 - `neon-db.sh`: carga los scripts, configura `postgres_fdw` con TLS (`sslmode 'require'`), genera `Backend/.env` y ejecuta pruebas/consultas contra las 6 bases en Neon leyendo `claves_neon.txt`.
 
-## Ejecución rápida en local
+## Ejecución con las seis bases en Neon (modo de la aplicación)
+
+La aplicación usa exclusivamente las seis bases cloud. `Frontend` y los
+microservicios pueden correr en local como procesos, pero sus conexiones de
+PostgreSQL apuntan a Neon; `reportes` consulta las otras cinco mediante FDW TLS.
 
 ```bash
-# 1. Inicializar las 6 bases PostgreSQL locales y cargar todos los scripts
+cd "Scripts sql"
+./neon-db.sh status   # Verifica las seis bases y las vistas consolidadas
+./neon-db.sh env      # Genera Backend/.env desde claves_neon.txt (ignorado por Git)
+cd ../Backend
+./run-all.sh start
+./run-all.sh status
+
+# En otra terminal
+cd ../Frontend
+cp .env.example .env
+npm install
+npm run dev -- --host 0.0.0.0
+```
+
+Abre <http://localhost:5173>. Para Windows, sigue [Frontend/README-WINDOWS.md](Frontend/README-WINDOWS.md).
+
+No ejecutes `local-db.sh` para este modo. Tampoco vuelvas a ejecutar `neon-db.sh init`
+si las bases ya están pobladas: esa acción está pensada para una inicialización nueva.
+
+## Modo local aislado (pruebas/offline)
+
+`local-db.sh` existe únicamente para pruebas aisladas sin conexión a Neon; sus
+bases en `.pgdata/` no forman parte del modo de la aplicación.
+
+```bash
 cd "Scripts sql"
 ./local-db.sh init
-./local-db.sh pruebas     # Ejecuta las 10 pruebas de verificación
-./local-db.sh consultas   # Ejecuta las 20 consultas analíticas
-
-# 2. (Opcional) Levantar los 6 microservicios Spring Boot contra el clúster local
-cd ../Backend
-./run-all.sh start --build
-./run-all.sh status
+./local-db.sh pruebas
+./local-db.sh consultas
 ```
 
 ## Compilar documentación LaTeX
