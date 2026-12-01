@@ -63,8 +63,8 @@ public class VentasController {
         where.agregarSiPresente("pv.id_cliente = ?", idCliente);
         return jdbc.queryForList(
                 "WITH pagos_conf AS ("
-                        + "  SELECT id_sede, id_pedido, COALESCE(SUM(valor), 0) AS pagado "
-                        + "  FROM pagos WHERE estado = 'Confirmado' GROUP BY id_sede, id_pedido"
+                        + "  SELECT id_pedido, COALESCE(SUM(valor), 0) AS pagado "
+                        + "  FROM pagos WHERE estado = 'Confirmado' GROUP BY id_pedido"
                         + ") "
                         + "SELECT pv.id_pedido, pv.id_sede, pv.id_almacen, pv.id_cliente, pv.id_empleado, "
                         + "pv.fecha_pedido, pv.estado, pv.total_registrado, "
