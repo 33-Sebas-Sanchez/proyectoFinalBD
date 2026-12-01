@@ -71,7 +71,7 @@ public class VentasController {
                         + "COALESCE(pc.pagado, 0) AS total_pagado_confirmado, "
                         + "GREATEST(pv.total_registrado - COALESCE(pc.pagado, 0), 0) AS saldo_pendiente "
                         + "FROM pedidos_venta pv "
-                        + "LEFT JOIN pagos_conf pc ON pc.id_sede = pv.id_sede AND pc.id_pedido = pv.id_pedido"
+                        + "LEFT JOIN pagos_conf pc ON pc.id_pedido = pv.id_pedido"
                         + where.clausula()
                         + " ORDER BY pv.id_pedido DESC LIMIT ?",
                 where.params(SqlUtils.acotarLimite(limite, LIMITE_MAXIMO)));
