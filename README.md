@@ -10,12 +10,14 @@ a las **6 bases de datos en la nube (Neon)**.
 ## Estructura
 
 ```text
-Backend/        6 microservicios Spring Boot y lanzador multiplataforma (launcher.mjs)
-Frontend/       SPA Pixecodex (React + Vite + TypeScript)
-Testing/        Consultas analíticas, pruebas contra Neon y evidencias
-Documentos/     Documentación final en PDF (diagramas, diccionario, roles y pruebas)
-DESIGN.md       Guía de diseño visual del frontend
-compose.yaml    Alternativa en Docker conectada a Neon
+Scripts sql/          DDL, constraints, datos reproducibles, RBAC, FDW y 12 vistas SQL
+Backend/              6 microservicios Spring Boot y lanzador multiplataforma (launcher.mjs)
+Frontend/             SPA Pixecodex (React + Vite + TypeScript)
+Testing/              Consultas analíticas, pruebas contra Neon y evidencias
+Documentos/           Documentación final en PDF (diagramas, diccionario, roles y pruebas)
+GUIA_PGADMIN_NEON.md  Guía para conectar e inspeccionar las 6 bases en pgAdmin 4
+DESIGN.md             Guía de diseño visual del frontend
+compose.yaml          Alternativa en Docker conectada a Neon
 ```
 
 ## Requisitos (ejecución local)
@@ -104,6 +106,11 @@ docker compose down
   - `ventas-service`: `http://localhost:8084/api/health`
   - `identidad-service`: `http://localhost:8085/api/health`
   - `reportes-service`: `http://localhost:8086/api/health`
+
+## Capa de datos y documentación (`Scripts sql/` y `Documentos/`)
+
+- `Scripts sql/`: scripts SQL por microservicio (`01_tablas.sql` con particionamiento `PARTITION BY LIST (id_sede)` en `inventarios` y `pedidos_venta`, `02_constraints.sql`, `03_datos.sql`, `04_seguridad.sql`), integración `postgres_fdw` y 12 vistas SQL (`reportes/01_fdw_integracion.sql`, `02_vistas.sql`, incluidas `vista_inventarios_fragmentos_union` y `vista_pedidos_fragmentos_union`), además de `local-db.sh` y `neon-db.sh`.
+- `Documentos/`: entregables en PDF (`Planteamiento_y_diseno_BD.pdf`, `Diccionario_de_datos_BD.pdf`, `Manual_de_instalacion_BD.pdf`, `Resultados_y_pruebas_BD.pdf`, diagramas ER/microservicios y matrices de roles/dimensiones).
 
 ## Testing y consultas (`Testing/`)
 

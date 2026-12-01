@@ -216,27 +216,42 @@ ROLLBACK;"
         "fk_detalle_oc_orden|foreign key|23503"
 
     echo ""
-    echo "[Prueba 5] Consultar fragmentos de dos sedes por separado y comprobar disyunción"
+    echo "[Prueba 5] Consultar fragmentos de dos sedes por separado y comprobar disyunción (inventarios y ventas)"
     run_sql inventarios_transferencias neondb_owner "
 SELECT 'inventarios_sede_1' AS fragmento, COUNT(*) AS filas, MIN(id_sede) AS min_sede, MAX(id_sede) AS max_sede FROM inventarios_sede_1
 UNION ALL
 SELECT 'inventarios_sede_3' AS fragmento, COUNT(*) AS filas, MIN(id_sede) AS min_sede, MAX(id_sede) AS max_sede FROM inventarios_sede_3;
 
-SELECT 'interseccion_filas_entre_sede_1_y_sede_3' AS verificacion,
+SELECT 'interseccion_inventarios_sede_1_y_sede_3' AS verificacion,
        COUNT(*) AS filas_comunes
 FROM (
     SELECT id_sede, id_almacen, id_producto FROM inventarios_sede_1
     INTERSECT
     SELECT id_sede, id_almacen, id_producto FROM inventarios_sede_3
 ) x;"
+    run_sql ventas_pagos neondb_owner "
+SELECT 'pedidos_venta_sede_1' AS fragmento, COUNT(*) AS filas, MIN(id_sede) AS min_sede, MAX(id_sede) AS max_sede FROM pedidos_venta_sede_1
+UNION ALL
+SELECT 'pedidos_venta_sede_3' AS fragmento, COUNT(*) AS filas, MIN(id_sede) AS min_sede, MAX(id_sede) AS max_sede FROM pedidos_venta_sede_3;
+
+SELECT 'interseccion_pedidos_sede_1_y_sede_3' AS verificacion,
+       COUNT(*) AS filas_comunes
+FROM (
+    SELECT id_sede, id_pedido FROM pedidos_venta_sede_1
+    INTERSECT
+    SELECT id_sede, id_pedido FROM pedidos_venta_sede_3
+) x;"
 
     echo ""
-    echo "[Prueba 6] Vista consolidada de inventarios reúne los 5 fragmentos (UNION ALL)"
+    echo "[Prueba 6] Vistas consolidadas (UNION ALL) reúnen los 5 fragmentos de inventarios y ventas"
     run_sql reportes neondb_owner "
 SELECT
-    (SELECT COUNT(*) FROM reportes.vista_inventarios_fragmentos_union) AS total_vista_union,
-    (SELECT COUNT(*) FROM inventarios_transferencias.inventarios)     AS total_tabla_particionada,
-    (SELECT COUNT(DISTINCT id_sede) FROM reportes.vista_inventarios_fragmentos_union) AS sedes_cubiertas;"
+    (SELECT COUNT(*) FROM reportes.vista_inventarios_fragmentos_union) AS total_vista_union_inv,
+    (SELECT COUNT(*) FROM inventarios_transferencias.inventarios)     AS total_particionada_inv,
+    (SELECT COUNT(DISTINCT id_sede) FROM reportes.vista_inventarios_fragmentos_union) AS sedes_cubiertas_inv,
+    (SELECT COUNT(*) FROM reportes.vista_pedidos_fragmentos_union)     AS total_vista_union_ped,
+    (SELECT COUNT(*) FROM ventas_pagos.pedidos_venta)                  AS total_particionada_ped,
+    (SELECT COUNT(DISTINCT id_sede) FROM reportes.vista_pedidos_fragmentos_union)     AS sedes_cubiertas_ped;"
 
     echo ""
     echo "[Prueba 7] Consulta avanzada con CTE y función de ventana (LAG + DENSE_RANK)"
