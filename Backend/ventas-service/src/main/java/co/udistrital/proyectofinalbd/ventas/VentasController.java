@@ -63,15 +63,15 @@ public class VentasController {
         where.agregarSiPresente("pv.id_cliente = ?", idCliente);
         return jdbc.queryForList(
                 "WITH pagos_conf AS ("
-                        + "  SELECT id_pedido, COALESCE(SUM(valor), 0) AS pagado "
-                        + "  FROM pagos WHERE estado = 'Confirmado' GROUP BY id_pedido"
+                        + "  SELECT id_sede, id_pedido, COALESCE(SUM(valor), 0) AS pagado "
+                        + "  FROM pagos WHERE estado = 'Confirmado' GROUP BY id_sede, id_pedido"
                         + ") "
                         + "SELECT pv.id_pedido, pv.id_sede, pv.id_almacen, pv.id_cliente, pv.id_empleado, "
                         + "pv.fecha_pedido, pv.estado, pv.total_registrado, "
                         + "COALESCE(pc.pagado, 0) AS total_pagado_confirmado, "
                         + "GREATEST(pv.total_registrado - COALESCE(pc.pagado, 0), 0) AS saldo_pendiente "
                         + "FROM pedidos_venta pv "
-                        + "LEFT JOIN pagos_conf pc ON pc.id_pedido = pv.id_pedido"
+                        + "LEFT JOIN pagos_conf pc ON pc.id_sede = pv.id_sede AND pc.id_pedido = pv.id_pedido"
                         + where.clausula()
                         + " ORDER BY pv.id_pedido DESC LIMIT ?",
                 where.params(SqlUtils.acotarLimite(limite, LIMITE_MAXIMO)));
@@ -154,8 +154,8 @@ public class VentasController {
 
         for (DetallePedidoRequest linea : req.detalles()) {
             jdbc.update(
-                    "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, ?, ?)",
-                     id, linea.idProducto(), linea.cantidad(), linea.precioUnitario());
+                    "INSERT INTO detalle_pedido (id_sede, id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, ?, ?, ?)",
+                    req.idSede(), id, linea.idProducto(), linea.cantidad(), linea.precioUnitario());
         }
         return pedidoPorId(id);
     }
@@ -177,14 +177,15 @@ public class VentasController {
     @PostMapping("/pagos")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-        public Map<String, Object> registrarPago(@RequestBody PagoRequest req) {
-        List<Integer> existe = jdbc.queryForList(
-                "SELECT id_pedido FROM pedidos_venta WHERE id_pedido = ?",
+    public Map<String, Object> registrarPago(@RequestBody PagoRequest req) {
+        List<Integer> sedes = jdbc.queryForList(
+                "SELECT id_sede FROM pedidos_venta WHERE id_pedido = ?",
                 Integer.class, req.idPedido());
-        if (existe.isEmpty()) {
+        if (sedes.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Pedido " + req.idPedido() + " no encontrado");
         }
+        int idSede = sedes.get(0);
         int id = req.idPago() != null
                 ? req.idPago()
                 : SqlUtils.siguienteId(jdbc, "pagos", "id_pago");
@@ -192,9 +193,9 @@ public class VentasController {
         String estado = (req.estado() == null || req.estado().isBlank()) ? "Confirmado" : req.estado();
 
         jdbc.update(
-                "INSERT INTO pagos (id_pago, id_pedido, fecha_pago, valor, medio_pago, estado) "
-                        + "VALUES (?, ?, ?, ?, ?, ?)",
-                id, req.idPedido(), fecha, req.valor(), req.medioPago(), estado);
+                "INSERT INTO pagos (id_pago, id_sede, id_pedido, fecha_pago, valor, medio_pago, estado) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                id, idSede, req.idPedido(), fecha, req.valor(), req.medioPago(), estado);
 
         return jdbc.queryForMap(
                 "SELECT id_pago, id_pedido, fecha_pago, valor, medio_pago, estado FROM pagos WHERE id_pago = ?",
