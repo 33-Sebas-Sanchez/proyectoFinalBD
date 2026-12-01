@@ -27,8 +27,8 @@ public class ValidadorReferencias {
 
     public ValidadorReferencias() {
         SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
-        factory.setConnectTimeout(4000);
-        factory.setReadTimeout(10000);
+        factory.setConnectTimeout(30000);
+        factory.setReadTimeout(300000);
         this.restClientBuilder = RestClient.builder().requestFactory(factory);
     }
 
