@@ -95,13 +95,6 @@ export function DashboardPage() {
             Panel de control · datos en vivo
           </span>
           <h1 className="page__title">Pixecodex · operaciones</h1>
-          <p className="page__subtitle">
-            Vista consolidada de las cinco sedes desde las vistas de reportes.
-          </p>
-        </div>
-        <div className="page__actions">
-          <Badge tone="info">[::] 6 servicios configurados</Badge>
-          <Badge tone="info">[::] PostgreSQL 18</Badge>
         </div>
       </header>
 
@@ -110,8 +103,8 @@ export function DashboardPage() {
         <div className="hero-banner__content">
           <h2 className="hero-banner__title">Tus datos están conectados</h2>
           <p className="hero-banner__text">
-            Catálogo, inventarios, compras, ventas e identidad se leen en tiempo
-            real a través de las vistas consolidadas por <code>postgres_fdw</code>.
+            Catálogo, inventarios, compras, ventas e identidad se consultan en
+            tiempo real desde un solo lugar.
           </p>
           <div className="row">
             <Link className="btn btn--accent btn--sm" to="/reportes">

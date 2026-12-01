@@ -122,10 +122,10 @@ export const NAV_SECTIONS: NavSection[] = [
         roles: ['Administrador', 'Auditor'],
       },
       {
-        to: '/styleguide',
-        label: 'Styleguide',
+        to: '/sistema/estado',
+        label: 'Estado servicios',
         icon: 'spark',
-        roles: TODOS,
+        roles: ['Administrador'],
       },
     ],
   },

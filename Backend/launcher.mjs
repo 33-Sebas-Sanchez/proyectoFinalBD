@@ -226,7 +226,7 @@ function spawnDetached(command, args, { cwd, env, logFile, pidFile }) {
   const child = spawn(command, args, {
     cwd,
     env,
-    detached: !IS_WIN,
+    detached: true,
     shell: IS_WIN && command.endsWith('.cmd'),
     stdio: ['ignore', outFd, outFd],
     windowsHide: true,
@@ -328,9 +328,13 @@ async function startAll({ forceBuild, forceNeonEnv }) {
   if (existingFePid && isPidAlive(existingFePid)) {
     console.log(`frontend ya está corriendo (PID ${existingFePid}, puerto ${FRONTEND_PORT})`);
   } else {
-    const npmCmd = IS_WIN ? 'npm.cmd' : 'npm';
+    const viteBin = path.join(FRONTEND_DIR, 'node_modules', 'vite', 'bin', 'vite.js');
     const feLog = path.join(RUNTIME_DIR, 'frontend.log');
-    const fePid = spawnDetached(npmCmd, ['run', 'dev', '--', '--host', '0.0.0.0'], {
+    const feCmd = fs.existsSync(viteBin) ? process.execPath : IS_WIN ? 'npm.cmd' : 'npm';
+    const feArgs = fs.existsSync(viteBin)
+      ? [viteBin, '--host', '0.0.0.0']
+      : ['run', 'dev', '--', '--host', '0.0.0.0'];
+    const fePid = spawnDetached(feCmd, feArgs, {
       cwd: FRONTEND_DIR,
       env: process.env,
       logFile: feLog,

@@ -82,8 +82,8 @@ src/
 - [x] Listados en vivo de pedidos, inventario, compras y transferencias
 - [x] Listados en vivo de catálogo e identidad/auditoría
 - [x] Build local de producción
-- [x] Creación de pedidos con productos, cliente y almacén cargados del catálogo
-- [ ] Formularios de compras, recepción, transferencias y mantenimiento de catálogo
+- [x] Creación de pedidos con productos, cliente y almacén cargados del catálogo, detalle y registro de pagos
+- [x] Formularios de compras, recepción, ajuste de inventario, transferencias y mantenimiento de catálogo (productos y clientes)
 - [x] Búsqueda en tablas y filtros automáticos por estado/sede
 - [x] Búsqueda de vistas y filtros por campos de sus resultados
 - [ ] Revisión final del usuario
