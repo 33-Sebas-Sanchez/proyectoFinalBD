@@ -154,8 +154,8 @@ public class VentasController {
 
         for (DetallePedidoRequest linea : req.detalles()) {
             jdbc.update(
-                    "INSERT INTO detalle_pedido (id_sede, id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, ?, ?, ?)",
-                    req.idSede(), id, linea.idProducto(), linea.cantidad(), linea.precioUnitario());
+                    "INSERT INTO detalle_pedido (id_pedido, id_producto, cantidad, precio_unitario) VALUES (?, ?, ?, ?)",
+                     id, linea.idProducto(), linea.cantidad(), linea.precioUnitario());
         }
         return pedidoPorId(id);
     }
@@ -177,15 +177,14 @@ public class VentasController {
     @PostMapping("/pagos")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    public Map<String, Object> registrarPago(@RequestBody PagoRequest req) {
-        List<Integer> sedes = jdbc.queryForList(
-                "SELECT id_sede FROM pedidos_venta WHERE id_pedido = ?",
+        public Map<String, Object> registrarPago(@RequestBody PagoRequest req) {
+        List<Integer> existe = jdbc.queryForList(
+                "SELECT id_pedido FROM pedidos_venta WHERE id_pedido = ?",
                 Integer.class, req.idPedido());
-        if (sedes.isEmpty()) {
+        if (existe.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                     "Pedido " + req.idPedido() + " no encontrado");
         }
-        int idSede = sedes.get(0);
         int id = req.idPago() != null
                 ? req.idPago()
                 : SqlUtils.siguienteId(jdbc, "pagos", "id_pago");
@@ -193,9 +192,10 @@ public class VentasController {
         String estado = (req.estado() == null || req.estado().isBlank()) ? "Confirmado" : req.estado();
 
         jdbc.update(
-                "INSERT INTO pagos (id_pago, id_sede, id_pedido, fecha_pago, valor, medio_pago, estado) "
-                        + "VALUES (?, ?, ?, ?, ?, ?, ?)",
-                id, idSede, req.idPedido(), fecha, req.valor(), req.medioPago(), estado);
+                "INSERT INTO pagos (id_pago, id_pedido, fecha_pago, valor, medio_pago, estado) "
+                        + "VALUES (?, ?, ?, ?, ?, ?)",
+                id, req.idPedido(), fecha, req.valor(), req.medioPago(), estado);
+
         return jdbc.queryForMap(
                 "SELECT id_pago, id_pedido, fecha_pago, valor, medio_pago, estado FROM pagos WHERE id_pago = ?",
                 id);
