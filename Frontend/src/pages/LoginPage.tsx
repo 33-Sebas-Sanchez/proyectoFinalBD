@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Field'
 import { PixelDivider } from '../components/ui/PixelDivider'
@@ -65,17 +64,11 @@ export function LoginPage() {
         </div>
 
         <div className="login__brand-copy">
-          <span className="page__eyebrow">Proyecto Final · Bases de Datos</span>
           <h1 className="login__title">
             Inventario,
             <br />
             compras y ventas
           </h1>
-        </div>
-
-        <div className="login__brand-footer">
-          <Badge tone="info">[::] 6 servicios configurados</Badge>
-          <span className="login__meta">PostgreSQL 18 · postgres_fdw</span>
         </div>
       </section>
 
@@ -120,11 +113,6 @@ export function LoginPage() {
             <Button type="submit" block disabled={enviando}>
               {enviando ? '[..] Validando…' : '[>] Entrar al sistema'}
             </Button>
-
-            <p className="login__note">
-              La sesión se guarda en este navegador. El control real de permisos
-              vive en PostgreSQL (RBAC); el backend no emite token.
-            </p>
           </form>
 
           <footer className="card__footer stack stack--tight">
@@ -146,7 +134,7 @@ export function LoginPage() {
               ))}
             </div>
             <span className="login__meta">
-              Demo local: userN / pwdN · las cuentas se validan en identidad-service
+              Cuentas de prueba: selecciona un rol para autocompletar (userN / pwdN)
             </span>
           </footer>
         </div>

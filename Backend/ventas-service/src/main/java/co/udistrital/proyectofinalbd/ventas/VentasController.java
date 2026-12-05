@@ -196,6 +196,7 @@ public class VentasController {
                 "INSERT INTO pagos (id_pago, id_sede, id_pedido, fecha_pago, valor, medio_pago, estado) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?)",
                 id, idSede, req.idPedido(), fecha, req.valor(), req.medioPago(), estado);
+
         return jdbc.queryForMap(
                 "SELECT id_pago, id_pedido, fecha_pago, valor, medio_pago, estado FROM pagos WHERE id_pago = ?",
                 id);

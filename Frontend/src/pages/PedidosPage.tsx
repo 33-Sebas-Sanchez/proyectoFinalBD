@@ -4,13 +4,15 @@ import { useAuth } from '../context/useAuth'
 import { Badge } from '../components/ui/Badge'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
+import { DataTable } from '../components/ui/DataTable'
 import type { Column } from '../components/ui/DataTable'
 import { FilterableDataTable } from '../components/ui/FilterableDataTable'
 import { Input, Select } from '../components/ui/Field'
 import { Loading } from '../components/ui/Loading'
 import { Modal } from '../components/ui/Modal'
-import { apiFetch, mensajeDeError } from '../lib/api'
-import { formatCurrency } from '../lib/format'
+import { Notice } from '../components/ui/Notice'
+import { apiFetch, mensajeDeError, postJson } from '../lib/api'
+import { formatCurrency, formatDate, todayIso } from '../lib/format'
 
 type Pedido = {
   id_pedido: number
@@ -52,36 +54,33 @@ type Linea = {
   precio_unitario: number
 }
 
-const COLUMNAS: Array<Column<Pedido>> = [
-  { key: 'id_pedido', header: 'Pedido', render: (row) => `#${row.id_pedido}` },
-  { key: 'id_sede', header: 'Sede', align: 'right' },
-  { key: 'id_almacen', header: 'Almacén', align: 'right' },
-  { key: 'id_cliente', header: 'Cliente', align: 'right' },
-  {
-    key: 'fecha_pedido',
-    header: 'Fecha',
-    render: (row) => new Date(row.fecha_pedido).toLocaleDateString('es-CO'),
-  },
-  { key: 'estado', header: 'Estado' },
-  {
-    key: 'total_registrado',
-    header: 'Total',
-    align: 'right',
-    render: (row) => formatCurrency(Number(row.total_registrado)),
-  },
-  {
-    key: 'total_pagado_confirmado',
-    header: 'Pagado',
-    align: 'right',
-    render: (row) => formatCurrency(Number(row.total_pagado_confirmado)),
-  },
-  {
-    key: 'saldo_pendiente',
-    header: 'Saldo',
-    align: 'right',
-    render: (row) => formatCurrency(Number(row.saldo_pendiente)),
-  },
-]
+type PedidoDetalleRespuesta = {
+  pedido: Omit<Pedido, 'total_pagado_confirmado' | 'saldo_pendiente'>
+  detalle: Array<{
+    id_pedido: number
+    id_producto: number
+    cantidad: number
+    precio_unitario: number
+  }>
+  pagos: Array<{
+    id_pago: number
+    id_pedido: number
+    fecha_pago: string
+    valor: number
+    medio_pago: string
+    estado: string
+  }>
+  devoluciones: Array<{
+    id_devolucion: number
+    id_pedido: number
+    fecha_solicitud: string
+    motivo: string
+    estado: string
+  }>
+}
+
+const MEDIOS_PAGO = ['Efectivo', 'Tarjeta Debito', 'Tarjeta Credito', 'Transferencia'] as const
+const ESTADOS_PAGO = ['Confirmado', 'Pendiente', 'Rechazado'] as const
 
 export function PedidosPage() {
   const { session } = useAuth()
@@ -100,6 +99,18 @@ export function PedidosPage() {
   const [lineas, setLineas] = useState<Linea[]>([])
   const [saving, setSaving] = useState(false)
 
+  const [detallePedido, setDetallePedido] = useState<PedidoDetalleRespuesta | null>(null)
+  const [loadingDetalle, setLoadingDetalle] = useState(false)
+  const [detalleError, setDetalleError] = useState<string | null>(null)
+
+  const [pagoPedido, setPagoPedido] = useState<Pedido | null>(null)
+  const [fechaPago, setFechaPago] = useState(todayIso)
+  const [valorPago, setValorPago] = useState('')
+  const [medioPago, setMedioPago] = useState<string>('Efectivo')
+  const [estadoPago, setEstadoPago] = useState<string>('Confirmado')
+  const [savingPago, setSavingPago] = useState(false)
+  const [pagoError, setPagoError] = useState<string | null>(null)
+
   const almacenesSede = useMemo(
     () => almacenes.filter((almacen) => almacen.id_sede === session?.idSede && almacen.estado === 'Activo'),
     [almacenes, session?.idSede],
@@ -116,7 +127,12 @@ export function PedidosPage() {
     (sum, linea) => sum + linea.cantidad * linea.precio_unitario,
     0,
   )
-  const puedeCrear = ['Administrador', 'Gerencia', 'Vendedor'].includes(session?.rol ?? '')
+  const puedeCrear = ['Administrador', 'Vendedor'].includes(session?.rol ?? '')
+
+  const productoPorId = useMemo(
+    () => new Map(productos.map((p) => [p.id_producto, `${p.sku} · ${p.nombre}`])),
+    [productos],
+  )
 
   useEffect(() => {
     let active = true
@@ -234,7 +250,7 @@ export function PedidosPage() {
             idAlmacen: Number(idAlmacen),
             idCliente: Number(idCliente),
             idEmpleado: session.idEmpleado,
-            fechaPedido: new Date().toISOString().slice(0, 10),
+            fechaPedido: todayIso(),
             estado: 'Pendiente',
             detalles: lineas.map((linea) => ({
               idProducto: linea.id_producto,
@@ -255,6 +271,108 @@ export function PedidosPage() {
       setSaving(false)
     }
   }
+
+  async function verDetalle(idPedido: number) {
+    setDetalleError(null)
+    setLoadingDetalle(true)
+    setDetallePedido(null)
+    try {
+      const data = await apiFetch<PedidoDetalleRespuesta>('ventas', `/api/pedidos/${idPedido}`)
+      setDetallePedido(data)
+    } catch (cause) {
+      setDetalleError(mensajeDeError(cause))
+    } finally {
+      setLoadingDetalle(false)
+    }
+  }
+
+  function abrirPago(pedido: Pedido) {
+    setPagoPedido(pedido)
+    setFechaPago(todayIso())
+    setValorPago(String(Number(pedido.saldo_pendiente) > 0 ? Number(pedido.saldo_pendiente) : Number(pedido.total_registrado)))
+    setMedioPago('Efectivo')
+    setEstadoPago('Confirmado')
+    setPagoError(null)
+    setSuccess(null)
+  }
+
+  async function registrarPago(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!pagoPedido) return
+    setPagoError(null)
+    const valor = Number(valorPago)
+    if (Number.isNaN(valor) || valor <= 0) {
+      setPagoError('El valor del pago debe ser mayor que cero.')
+      return
+    }
+
+    setSavingPago(true)
+    try {
+      const creado = await postJson<{ id_pago: number }>('ventas', '/api/pagos', {
+        idPedido: pagoPedido.id_pedido,
+        fechaPago,
+        valor,
+        medioPago,
+        estado: estadoPago,
+      })
+      const idPed = pagoPedido.id_pedido
+      setPagoPedido(null)
+      setSuccess(`Pago #${creado.id_pago} registrado para el pedido #${idPed}.`)
+      setLoading(true)
+      setRefresh((current) => current + 1)
+    } catch (cause) {
+      setPagoError(mensajeDeError(cause))
+    } finally {
+      setSavingPago(false)
+    }
+  }
+
+  const columnas: Array<Column<Pedido>> = [
+    { key: 'id_pedido', header: 'Pedido', render: (row) => `#${row.id_pedido}` },
+    { key: 'id_sede', header: 'Sede', align: 'right' },
+    { key: 'id_almacen', header: 'Almacén', align: 'right' },
+    { key: 'id_cliente', header: 'Cliente', align: 'right' },
+    {
+      key: 'fecha_pedido',
+      header: 'Fecha',
+      render: (row) => formatDate(row.fecha_pedido),
+    },
+    { key: 'estado', header: 'Estado' },
+    {
+      key: 'total_registrado',
+      header: 'Total',
+      align: 'right',
+      render: (row) => formatCurrency(Number(row.total_registrado)),
+    },
+    {
+      key: 'total_pagado_confirmado',
+      header: 'Pagado',
+      align: 'right',
+      render: (row) => formatCurrency(Number(row.total_pagado_confirmado)),
+    },
+    {
+      key: 'saldo_pendiente',
+      header: 'Saldo',
+      align: 'right',
+      render: (row) => formatCurrency(Number(row.saldo_pendiente)),
+    },
+    {
+      key: 'acciones',
+      header: 'Acciones',
+      render: (row) => (
+        <div className="row">
+          <Button variant="ghost" size="sm" onClick={() => verDetalle(row.id_pedido)}>
+            Detalle
+          </Button>
+          {puedeCrear && row.estado !== 'Cancelado' && (
+            <Button variant="accent" size="sm" onClick={() => abrirPago(row)}>
+              Pagar
+            </Button>
+          )}
+        </div>
+      ),
+    },
+  ]
 
   return (
     <div className="page">
@@ -280,14 +398,7 @@ export function PedidosPage() {
         </div>
       </header>
 
-      {success && (
-        <div className="notice notice--ok" role="status">
-          <span>{success}</span>
-          <button type="button" className="notice__close" onClick={() => setSuccess(null)} aria-label="Cerrar">
-            [X]
-          </button>
-        </div>
-      )}
+      <Notice message={success} onClose={() => setSuccess(null)} />
 
       <Card
         title="Pedidos recientes"
@@ -330,7 +441,7 @@ export function PedidosPage() {
           <FilterableDataTable
             label="pedidos"
             empty="No se encontraron pedidos para mostrar."
-            columns={COLUMNAS}
+            columns={columnas}
             rows={pedidos}
             rowKey={(pedido) => pedido.id_pedido}
           />
@@ -437,6 +548,150 @@ export function PedidosPage() {
             El backend vuelve a validar sede, almacén, cliente, empleado y productos antes de guardar.
           </p>
         </form>
+      </Modal>
+
+      <Modal
+        open={Boolean(loadingDetalle || detallePedido || detalleError)}
+        title={detallePedido ? `Pedido #${detallePedido.pedido.id_pedido}` : 'Detalle del pedido'}
+        onClose={() => {
+          setDetallePedido(null)
+          setDetalleError(null)
+        }}
+      >
+        {loadingDetalle ? (
+          <Loading text="Cargando detalle del pedido…" />
+        ) : detalleError ? (
+          <p className="field__error">[!] {detalleError}</p>
+        ) : detallePedido ? (
+          <div className="stack">
+            <div className="grid grid--2">
+              <Input label="Sede" value={`#${detallePedido.pedido.id_sede}`} readOnly />
+              <Input label="Estado" value={detallePedido.pedido.estado} readOnly />
+              <Input label="Fecha" value={formatDate(detallePedido.pedido.fecha_pedido)} readOnly />
+              <Input
+                label="Total registrado"
+                value={formatCurrency(Number(detallePedido.pedido.total_registrado))}
+                readOnly
+              />
+            </div>
+
+            <h3 className="form-section-title">Productos del pedido</h3>
+            <DataTable
+              rows={detallePedido.detalle}
+              rowKey={(item) => item.id_producto}
+              columns={[
+                {
+                  key: 'id_producto',
+                  header: 'Producto',
+                  render: (item) => productoPorId.get(item.id_producto) ?? `#${item.id_producto}`,
+                },
+                { key: 'cantidad', header: 'Cantidad', align: 'right' },
+                {
+                  key: 'precio_unitario',
+                  header: 'Precio unitario',
+                  align: 'right',
+                  render: (item) => formatCurrency(Number(item.precio_unitario)),
+                },
+              ]}
+            />
+
+            <h3 className="form-section-title">Pagos registrados</h3>
+            <DataTable
+              rows={detallePedido.pagos}
+              rowKey={(item) => item.id_pago}
+              empty="Sin pagos registrados para este pedido."
+              columns={[
+                { key: 'id_pago', header: 'Pago', render: (p) => `#${p.id_pago}` },
+                { key: 'fecha_pago', header: 'Fecha', render: (p) => formatDate(p.fecha_pago) },
+                { key: 'medio_pago', header: 'Medio' },
+                {
+                  key: 'valor',
+                  header: 'Valor',
+                  align: 'right',
+                  render: (p) => formatCurrency(Number(p.valor)),
+                },
+                { key: 'estado', header: 'Estado' },
+              ]}
+            />
+
+            <h3 className="form-section-title">Devoluciones</h3>
+            <DataTable
+              rows={detallePedido.devoluciones}
+              rowKey={(item) => item.id_devolucion}
+              empty="Sin devoluciones asociadas."
+              columns={[
+                { key: 'id_devolucion', header: 'Dev.', render: (d) => `#${d.id_devolucion}` },
+                { key: 'fecha_solicitud', header: 'Fecha', render: (d) => formatDate(d.fecha_solicitud) },
+                { key: 'motivo', header: 'Motivo' },
+                { key: 'estado', header: 'Estado' },
+              ]}
+            />
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        open={Boolean(pagoPedido)}
+        title={`Registrar pago · Pedido #${pagoPedido?.id_pedido ?? ''}`}
+        onClose={() => !savingPago && setPagoPedido(null)}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setPagoPedido(null)} disabled={savingPago}>
+              Cancelar
+            </Button>
+            <Button variant="accent" type="submit" form="pago-form" disabled={savingPago}>
+              {savingPago ? '[..] Guardando…' : '[+] Registrar pago'}
+            </Button>
+          </>
+        }
+      >
+        {pagoPedido && (
+          <form id="pago-form" className="stack" onSubmit={registrarPago}>
+            <div className="grid grid--2">
+              <Input
+                label="Total pedido"
+                value={formatCurrency(Number(pagoPedido.total_registrado))}
+                readOnly
+              />
+              <Input
+                label="Saldo pendiente"
+                value={formatCurrency(Number(pagoPedido.saldo_pendiente))}
+                readOnly
+              />
+              <Input
+                label="Fecha de pago"
+                type="date"
+                value={fechaPago}
+                onChange={(e) => setFechaPago(e.target.value)}
+                required
+              />
+              <Input
+                label="Valor a pagar"
+                type="number"
+                min={0.01}
+                step="0.01"
+                value={valorPago}
+                onChange={(e) => setValorPago(e.target.value)}
+                required
+              />
+              <Select label="Medio de pago" value={medioPago} onChange={(e) => setMedioPago(e.target.value)} required>
+                {MEDIOS_PAGO.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </Select>
+              <Select label="Estado del pago" value={estadoPago} onChange={(e) => setEstadoPago(e.target.value)} required>
+                {ESTADOS_PAGO.map((e) => (
+                  <option key={e} value={e}>
+                    {e}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            {pagoError && <p className="field__error" role="alert">[!] {pagoError}</p>}
+          </form>
+        )}
       </Modal>
     </div>
   )

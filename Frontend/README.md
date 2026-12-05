@@ -4,9 +4,6 @@ Interfaz del Proyecto Final de Bases de Datos. Estética pixel art editorial con
 Source Sans 3 para lectura, IBM Plex Mono para código y micro-sprites a color
 con la paleta Rivendel/Comarca/Lothlórien/Gondor/Rohan. Guía: [`../DESIGN.md`](../DESIGN.md).
 
-En Windows puedes iniciar el frontend y el backend sin instalar Node/Java usando
-[Docker Desktop y esta guía](README-WINDOWS.md).
-
 ## Requisitos
 
 - Node.js 22 o superior
@@ -30,11 +27,11 @@ las consultas deben conectarse a Neon. No inicies `local-db.sh` para esta
 configuración.
 
 ```bash
-cd "Scripts sql" && ./neon-db.sh env
-cd ../Backend && ./run-all.sh start
+./Testing/neon-test.sh env
+cd Backend && ./run-all.sh start
 ```
 
-`neon-db.sh env` genera `Backend/.env` desde `claves_neon.txt` (archivo local
+`neon-test.sh env` genera `Backend/.env` desde `claves_neon.txt` (archivo local
 ignorado por Git). Después inicia los seis servicios conectados a Neon. La base
 `reportes` de Neon usa postgres_fdw hacia las otras cinco bases cloud.
 
@@ -85,8 +82,8 @@ src/
 - [x] Listados en vivo de pedidos, inventario, compras y transferencias
 - [x] Listados en vivo de catálogo e identidad/auditoría
 - [x] Build local de producción
-- [x] Creación de pedidos con productos, cliente y almacén cargados del catálogo
-- [ ] Formularios de compras, recepción, transferencias y mantenimiento de catálogo
+- [x] Creación de pedidos con productos, cliente y almacén cargados del catálogo, detalle y registro de pagos
+- [x] Formularios de compras, recepción, ajuste de inventario, transferencias y mantenimiento de catálogo (productos y clientes)
 - [x] Búsqueda en tablas y filtros automáticos por estado/sede
 - [x] Búsqueda de vistas y filtros por campos de sus resultados
 - [ ] Revisión final del usuario

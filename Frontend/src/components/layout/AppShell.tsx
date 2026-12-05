@@ -75,7 +75,6 @@ export function AppShell() {
           <Button variant="ghost" size="sm" block onClick={salir}>
             [&lt;] Cerrar sesión
           </Button>
-          <span className="sidebar__meta">PostgreSQL 18 · 2026</span>
         </div>
       </aside>
 
@@ -109,10 +108,6 @@ export function AppShell() {
         <main className="main">
           <Outlet />
         </main>
-
-        <footer className="app-footer">
-          Proyecto Final de Bases de Datos · Universidad Distrital · 2026
-        </footer>
       </div>
     </div>
   )

@@ -19,6 +19,7 @@ LaTeX/*.synctex.gz
 LaTeX/*.pdf
 
 # Sistema y entorno local
+.idea/
 .pgdata/
 .env
 claves_neon.txt
