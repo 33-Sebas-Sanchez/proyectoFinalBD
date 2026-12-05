@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '../components/ui/Badge'
+import { BarChart } from '../components/ui/BarChart'
+import type { ChartPoint } from '../components/ui/BarChart'
 import { Button } from '../components/ui/Button'
 import { Card } from '../components/ui/Card'
 import type { Column } from '../components/ui/DataTable'
@@ -21,14 +23,66 @@ const CAMPOS_MONEDA = [
   'saldo',
   'costo',
   'total_ventas',
+  'total_vendido',
   'total_registrado',
   'total_pagado',
   'total_compra',
+  'ticket_promedio',
+  'valorizacion',
+  'variacion',
 ]
 const CAMPOS_FECHA = ['fecha']
 
+const CAMPOS_METRICA_PREFERIDOS = [
+  'monto_ventas_completadas',
+  'total_vendido',
+  'total_registrado',
+  'saldo_pendiente',
+  'valorizacion_estimada',
+  'faltante',
+  'cantidad_pendiente',
+  'total_unidades_enviadas',
+  'unidades_devueltas',
+  'porcentaje_devolucion',
+  'unidades_inventario',
+  'valor_inventario',
+  'existencia_actual',
+  'pedidos_completados',
+  'alertas_stock',
+  'total_productos_activos',
+  'ticket_promedio',
+  'variacion_absoluta',
+]
+
+const CAMPOS_ETIQUETA_PREFERIDOS = [
+  'periodo',
+  'nombre_sede',
+  'nombre_producto',
+  'sku',
+  'nombre_categoria',
+  'nivel_alerta',
+  'estado_stock',
+  'proveedor',
+  'cliente',
+  'almacen_destino',
+  'sede_destino',
+  'almacen_origen',
+  'sede_origen',
+  'nombre_almacen',
+  'fragmento_origen',
+  'estado',
+  'estado_pedido',
+  'estado_orden',
+]
+
+const MAX_BARRAS = 12
+
 function etiqueta(campo: string): string {
   return campo.replaceAll('_', ' ')
+}
+
+function etiquetaVisible(campo: string): string {
+  return campo === '__fila' ? 'fila' : etiqueta(campo)
 }
 
 function normalizar(texto: string): string {
@@ -58,6 +112,87 @@ function formatearCelda(campo: string, valor: unknown): string {
   return String(valor)
 }
 
+function ordenarPorPreferencia(campos: string[], preferidos: string[]): string[] {
+  return [...campos].sort((a, b) => {
+    const posicionA = preferidos.indexOf(a)
+    const posicionB = preferidos.indexOf(b)
+    if (posicionA !== -1 || posicionB !== -1) {
+      if (posicionA === -1) return 1
+      if (posicionB === -1) return -1
+      return posicionA - posicionB
+    }
+    return a.localeCompare(b, 'es')
+  })
+}
+
+function camposNumericos(filas: FilaVista[]): string[] {
+  if (filas.length === 0) return []
+  return Object.keys(filas[0]).filter((campo) => {
+    if (campo.startsWith('id_')) return false
+    const tieneNumero = filas.some((fila) => typeof fila[campo] === 'number')
+    const soloNumeros = filas.every((fila) => {
+      const valor = fila[campo]
+      return valor === null || valor === undefined || typeof valor === 'number'
+    })
+    return tieneNumero && soloNumeros
+  })
+}
+
+function camposEtiqueta(filas: FilaVista[]): string[] {
+  if (filas.length === 0) return []
+  return Object.keys(filas[0]).filter((campo) => {
+    if (campo.startsWith('id_') || esFecha(campo)) return false
+    const valores = filas
+      .map((fila) => fila[campo])
+      .filter((valor) => valor !== null && valor !== undefined && valor !== '')
+    if (valores.length === 0) return false
+    const soloTexto = valores.every(
+      (valor) => typeof valor === 'string' || typeof valor === 'boolean',
+    )
+    return soloTexto && new Set(valores.map(String)).size > 1
+  })
+}
+
+function construirPuntos(
+  filas: FilaVista[],
+  etiquetaCampo: string,
+  metrica: string,
+): ChartPoint[] {
+  if (!etiquetaCampo || !metrica) return []
+
+  if (etiquetaCampo === '__fila') {
+    return filas
+      .map((fila, indice) => ({
+        label: `Fila ${indice + 1}`,
+        value: Number(fila[metrica]),
+      }))
+      .filter((punto) => Number.isFinite(punto.value))
+      .slice(0, MAX_BARRAS)
+  }
+
+  const agrupado = new Map<string, number>()
+  filas.forEach((fila) => {
+    const clave = fila[etiquetaCampo]
+    const valor = Number(fila[metrica])
+    if (clave === null || clave === undefined || clave === '') return
+    if (!Number.isFinite(valor)) return
+    const texto = String(clave)
+    agrupado.set(texto, (agrupado.get(texto) ?? 0) + valor)
+  })
+
+  const cronologico = /periodo|mes|fecha|anio|año/i.test(etiquetaCampo)
+  const puntos = [...agrupado.entries()].map(([label, value]) => ({ label, value }))
+
+  if (cronologico) {
+    puntos.sort((a, b) => a.label.localeCompare(b.label, 'es', { numeric: true }))
+    return puntos.slice(-MAX_BARRAS)
+  }
+
+  return puntos
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value))
+    .slice(0, MAX_BARRAS)
+}
+
 function construirColumnas(filas: FilaVista[]): Array<Column<FilaVista>> {
   if (filas.length === 0) return []
   return Object.keys(filas[0]).map((campo) => ({
@@ -74,10 +209,12 @@ export function ReportesPage() {
   const [limite, setLimite] = useState(50)
   const [filas, setFilas] = useState<FilaVista[]>([])
   const [cargandoVistas, setCargandoVistas] = useState(true)
-  const [cargandoDatos, setCargandoDatos] = useState(false)
+  const [cargandoDatos, setCargandoDatos] = useState(true)
   const [recarga, setRecarga] = useState(0)
   const [busquedaVista, setBusquedaVista] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [metrica, setMetrica] = useState('')
+  const [etiquetaCampo, setEtiquetaCampo] = useState('')
 
   useEffect(() => {
     let activo = true
@@ -123,6 +260,26 @@ export function ReportesPage() {
   }, [seleccionada, limite, recarga])
 
   const columnas = useMemo(() => construirColumnas(filas), [filas])
+  const metricas = useMemo(
+    () => ordenarPorPreferencia(camposNumericos(filas), CAMPOS_METRICA_PREFERIDOS),
+    [filas],
+  )
+  const etiquetas = useMemo(() => {
+    const campos = ordenarPorPreferencia(camposEtiqueta(filas), CAMPOS_ETIQUETA_PREFERIDOS)
+    return campos.length > 0 ? campos : filas.length > 0 ? ['__fila'] : []
+  }, [filas])
+  const metricaActiva = metricas.includes(metrica) ? metrica : (metricas[0] ?? '')
+  const etiquetaActiva = etiquetas.includes(etiquetaCampo)
+    ? etiquetaCampo
+    : (etiquetas[0] ?? '')
+  const puntos = useMemo(
+    () => construirPuntos(filas, etiquetaActiva, metricaActiva),
+    [filas, etiquetaActiva, metricaActiva],
+  )
+  const totalGraficado = puntos.reduce((suma, punto) => suma + punto.value, 0)
+  const formatearValor = metricaActiva && esMoneda(metricaActiva)
+    ? formatCurrency
+    : formatNumber
   const vistasFiltradas = useMemo(() => {
     const query = normalizar(busquedaVista.trim())
     if (!query) return vistas
@@ -162,6 +319,7 @@ export function ReportesPage() {
                 onClick={() => {
                   setCargandoDatos(true)
                   setError(null)
+                  setFilas([])
                   setRecarga((actual) => actual + 1)
                 }}
               >
@@ -201,6 +359,7 @@ export function ReportesPage() {
                     onClick={() => {
                       setCargandoDatos(true)
                       setError(null)
+                      setFilas([])
                       setSeleccionada(vista.vista)
                     }}
                   >
@@ -233,6 +392,7 @@ export function ReportesPage() {
                   onChange={(event) => {
                     setCargandoDatos(true)
                     setError(null)
+                    setFilas([])
                     setLimite(Number(event.target.value))
                   }}
                 >
@@ -252,11 +412,6 @@ export function ReportesPage() {
                 title="Vista vacía"
                 message="La consulta no devolvió filas para el límite seleccionado."
               />
-            ) : columnas.length === 0 ? (
-              <EmptyState
-                title="Vista sin filas"
-                message="La base respondió, pero esta vista no tiene datos para mostrar con el límite actual."
-              />
             ) : (
               <FilterableDataTable
                 label="filas"
@@ -265,6 +420,69 @@ export function ReportesPage() {
                 rows={filas}
                 rowKey={(_fila, indice) => String(indice)}
               />
+            )}
+          </Card>
+
+          <Card
+            title="Gráfica de la vista"
+            meta={
+              metricaActiva
+                ? `${etiqueta(metricaActiva)} por ${etiquetaVisible(etiquetaActiva)}`
+                : 'sin columnas numéricas'
+            }
+            footer={
+              puntos.length > 0 ? (
+                <div className="row row--between">
+                  <span className="muted">
+                    {puntos.length} grupo{puntos.length === 1 ? '' : 's'} ·{' '}
+                    {filas.length} fila{filas.length === 1 ? '' : 's'} analizadas
+                  </span>
+                  <span className="chart__total">
+                    Total: <strong>{formatearValor(totalGraficado)}</strong>
+                  </span>
+                </div>
+              ) : undefined
+            }
+          >
+            {cargandoDatos ? (
+              <Loading text="Preparando la gráfica…" />
+            ) : metricas.length === 0 || etiquetas.length === 0 || puntos.length === 0 ? (
+              <EmptyState
+                title="Sin datos para graficar"
+                message="Esta vista no tiene columnas numéricas y de texto suficientes para construir una gráfica."
+              />
+            ) : (
+              <div className="stack">
+                <div className="chart-toolbar">
+                  <Select
+                    label="Métrica"
+                    value={metricaActiva}
+                    onChange={(event) => setMetrica(event.target.value)}
+                  >
+                    {metricas.map((campo) => (
+                      <option key={campo} value={campo}>
+                        {etiqueta(campo)}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Agrupar por"
+                    value={etiquetaActiva}
+                    onChange={(event) => setEtiquetaCampo(event.target.value)}
+                  >
+                    {etiquetas.map((campo) => (
+                      <option key={campo} value={campo}>
+                        {etiquetaVisible(campo)}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <BarChart
+                  points={puntos}
+                  formatValue={formatearValor}
+                  ariaLabel={`${etiqueta(metricaActiva)} agrupado por ${etiquetaVisible(etiquetaActiva)}`}
+                />
+              </div>
             )}
           </Card>
 

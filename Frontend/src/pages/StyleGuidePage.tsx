@@ -155,7 +155,7 @@ export function StyleGuidePage() {
 
       <PixelDivider label=":: BADGES ::" />
 
-      <Card title="Estados" meta="ASCII, sin emojis">
+      <Card title="Estados" meta="etiquetas de estado · no interactivas">
         <div className="row">
           <Badge tone="ok">[■] Activo</Badge>
           <Badge tone="warn">[!] Alerta</Badge>
